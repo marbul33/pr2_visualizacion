@@ -514,12 +514,21 @@ export class CartographicMapEngine {
     }
   }
 
-  resetView(targetCamera = HOME_CAMERA) {
+  resetView(targetCamera = HOME_CAMERA, instant = false) {
     if (this.usingFallback2D) {
       this._renderFallbackCanvas();
       return;
     }
     if (!this.map) return;
+    if (instant) {
+      this.map.jumpTo({
+        center: targetCamera.center,
+        zoom: targetCamera.zoom,
+        pitch: 0,
+        bearing: 0,
+      });
+      return;
+    }
     this.map.flyTo({
       center: targetCamera.center,
       zoom: targetCamera.zoom,

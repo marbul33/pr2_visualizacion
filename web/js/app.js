@@ -394,6 +394,7 @@ async function bootstrap() {
   const btnClearFilters = document.getElementById("btn-clear-filters");
 
   const setFreeView = (enable, resetToStoryStart = true) => {
+    scrolly.suspendFor(500);
     document.body.classList.toggle("free-view", enable);
     mapEngine.setFreeView(enable);
     btnModeStory.classList.toggle("is-active", !enable);
@@ -402,20 +403,27 @@ async function bootstrap() {
     btnModeFree.setAttribute("aria-selected", String(enable));
     btnClearFilters.hidden = !enable;
     setDrawerOpen(enable);
-    if (mapEngine.map) setTimeout(() => mapEngine.map.resize(), 80);
+
     if (enable) {
       mapEngine.clearAllLayers();
       resetFilterInputs();
-      mapEngine.resetView(FREE_VIEW_CAMERA);
+      if (mapEngine.map) mapEngine.map.resize();
+      mapEngine.resetView(FREE_VIEW_CAMERA, true);
       syncControls();
       announce("Vista libre activada. Todas las capas deseleccionadas y panel de capas desplegado.");
     } else {
       resetFilterInputs();
+      if (mapEngine.map) mapEngine.map.resize();
       if (resetToStoryStart) {
-        scrolly.activate(0, false);
-        mapEngine.resetView(HOME_CAMERA);
+        // behavior: "instant" evita que <html scroll-behavior: smooth> muestre la portada medio segundo antes de bajar.
+        storyBand.scrollIntoView({ behavior: "instant", block: "start" });
+        scrolly.activeIndex = 0;
+        scrolly.stepElements.forEach((el, i) => el.classList.toggle("is-active", i === 0));
+        scrolly.dotElements.forEach((el, i) => el.classList.toggle("is-active", i === 0));
+        mapEngine.setScale(STORY_CHAPTERS[0].scale);
+        mapEngine.setLayerVisibility(STORY_CHAPTERS[0].layers);
+        mapEngine.resetView(HOME_CAMERA, true);
         syncControls();
-        storyBand.scrollIntoView({ behavior: "auto", block: "start" });
       }
       toggleOverlayChrome();
       announce("Relato reiniciado al capítulo I.");
