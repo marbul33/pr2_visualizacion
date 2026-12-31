@@ -1,37 +1,49 @@
 /**
- * Relieve 3D estilo Rayshader (bloque diorama cortado con sombreado direccional real).
+ * Relieve 3D de alta resolución estilo Rayshader (rasterizador Z-buffer propio en ImageData).
  *
- * - Suaviza bilinealmente el DEM real (64x48 -> 104x78) para un volumen escultórico y limpio.
- * - Calcula normales reales de superficie para hillshading direccional (sol bajo del NO) + luz de cielo.
- * - Dibuja paredes de corte geológico (skirts) alrededor de los 4 bordes y sombra de maqueta.
- * - Proyecta encima la huella real de inundación DANA Adam 2026 (opcional, 1 clic).
- * - Etiquetas mínimas (4 pueblos + 3 picos) para que se entienda al instante.
+ * - Upsampling suave del DEM real (64×48 -> 160×120) con suavizado de gradiente (sin aspecto pixelado).
+ * - Sombreado direccional suave por vértice (sol dorado NO + luz difusa de cielo + brillo suave en mar).
+ * - Bloque sólido tipo maqueta con paredes de corte geológico estratificadas y sombra suave.
+ * - Z-buffer de precisión float32: cero costuras, cero superposiciones, giro fluido.
+ * - Huella real de la DANA Adam 2026 proyectada directamente sobre la superficie.
+ * - Doble clic o tecla R para centrar la maqueta.
  */
 
-const PRESETS_3D = {
-  anfiteatro: { yaw: -0.28, pitch: 0.62, zoom: 1.02, exag: 2.4, label: "Vista general del anfiteatro" },
-  marjal: { yaw: -0.18, pitch: 0.68, zoom: 1.24, exag: 2.8, label: "Marjal Pego–Oliva" },
-  girona: { yaw: -0.62, pitch: 0.62, zoom: 1.22, exag: 2.6, label: "Río Girona y Els Poblets" },
-  montgo: { yaw: -0.95, pitch: 0.56, zoom: 1.20, exag: 2.3, label: "Montgó y Jávea/Xàbia" },
-};
+const DEFAULT_VIEW = { yaw: -0.26, pitch: 0.60, zoom: 1.04, exag: 2.35 };
 
-function bilinearSample(grid, nx, ny, u, v) {
-  const x = Math.max(0, Math.min(nx - 1.0001, u * (nx - 1)));
-  const y = Math.max(0, Math.min(ny - 1.0001, v * (ny - 1)));
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const fx = x - x0;
-  const fy = y - y0;
-  const g00 = grid[y0 * nx + x0];
-  const g10 = grid[y0 * nx + x0 + 1];
-  const g01 = grid[(y0 + 1) * nx + x0];
-  const g11 = grid[(y0 + 1) * nx + x0 + 1];
-  return (
-    g00 * (1 - fx) * (1 - fy) +
-    g10 * fx * (1 - fy) +
-    g01 * (1 - fx) * fy +
-    g11 * fx * fy
-  );
+function cubicHermite(p0, p1, p2, p3, t) {
+  const a = -0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3;
+  const b = p0 - 2.5 * p1 + 2.0 * p2 - 0.5 * p3;
+  const c = -0.5 * p0 + 0.5 * p2;
+  const d = p1;
+  return a * t * t * t + b * t * t + c * t + d;
+}
+
+function sampleGridClamped(grid, nx, ny, x, y) {
+  const cx = Math.max(0, Math.min(nx - 1, x));
+  const cy = Math.max(0, Math.min(ny - 1, y));
+  return grid[cy * nx + cx];
+}
+
+function bicubicSample(grid, nx, ny, u, v) {
+  const x = u * (nx - 1);
+  const y = v * (ny - 1);
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+
+  const rowVals = new Float32Array(4);
+  for (let m = -1; m <= 2; m++) {
+    rowVals[m + 1] = cubicHermite(
+      sampleGridClamped(grid, nx, ny, ix - 1, iy + m),
+      sampleGridClamped(grid, nx, ny, ix, iy + m),
+      sampleGridClamped(grid, nx, ny, ix + 1, iy + m),
+      sampleGridClamped(grid, nx, ny, ix + 2, iy + m),
+      fx
+    );
+  }
+  return cubicHermite(rowVals[0], rowVals[1], rowVals[2], rowVals[3], fy);
 }
 
 function pointInRing(lon, lat, ring) {
@@ -68,29 +80,27 @@ function pointInFeature(lon, lat, geom) {
   return false;
 }
 
-function hypsometricRGB(elevM, isDark) {
-  if (elevM <= 0.6) {
-    return isDark ? [24, 52, 74] : [132, 179, 204]; // Mediterráneo limpio
+function hypsometricColor(elevM, isDark) {
+  if (elevM <= 0.5) {
+    return isDark ? [26, 56, 78] : [132, 180, 206];
   }
-  // Rampa hypsométrica mediterránea clásica estilo rayshader
   const stops = isDark
     ? [
-        [0, 56, 78, 66],
-        [35, 76, 94, 72],
-        [150, 108, 114, 82],
-        [360, 134, 122, 92],
-        [620, 162, 150, 124],
-        [960, 198, 190, 174],
+        [0, 58, 82, 68],
+        [40, 74, 96, 72],
+        [150, 108, 114, 80],
+        [360, 138, 126, 94],
+        [620, 168, 156, 130],
+        [960, 210, 202, 188],
       ]
     : [
-        [0, 180, 202, 158],   // Marjal y llano fértil
-        [35, 166, 190, 138],  // Vega litoral
-        [160, 198, 190, 138], // Piedemonte olivo
-        [380, 212, 184, 134], // Laderas ocres
-        [640, 218, 200, 174], // Roca caliza (Segària / Montgó)
-        [960, 240, 236, 226], // Cumbres soleadas
+        [0, 176, 198, 150],
+        [30, 158, 186, 128],
+        [140, 192, 186, 126],
+        [340, 212, 182, 132],
+        [600, 218, 202, 174],
+        [960, 244, 240, 232],
       ];
-
   for (let i = 0; i < stops.length - 1; i++) {
     const a = stops[i];
     const b = stops[i + 1];
@@ -115,28 +125,29 @@ export class Relief3DEngine {
     this.onAnnounce = callbacks.onAnnounce || (() => {});
 
     this.state = {
-      yaw: PRESETS_3D.anfiteatro.yaw,
-      pitch: PRESETS_3D.anfiteatro.pitch,
-      zoom: PRESETS_3D.anfiteatro.zoom,
-      exag: PRESETS_3D.anfiteatro.exag,
+      yaw: DEFAULT_VIEW.yaw,
+      pitch: DEFAULT_VIEW.pitch,
+      zoom: DEFAULT_VIEW.zoom,
+      exag: DEFAULT_VIEW.exag,
       showFlood: true,
       theme: "light",
     };
 
     this.dragging = false;
     this.lastMouse = { x: 0, y: 0 };
+    this._off = document.createElement("canvas");
+    this._offCtx = this._off.getContext("2d");
 
-    // Precomputar malla suavizada (92 x 68) + máscara real de inundación DANA Adam 2026
-    this._buildHighResGrid(eventosGeojson);
+    this._buildSmoothGrid(eventosGeojson);
   }
 
-  _buildHighResGrid(eventosGeojson) {
+  _buildSmoothGrid(eventosGeojson) {
     if (!this.raw) return;
     const { nx: rnx, ny: rny, elevations_m: rawElevs, bbox } = this.raw;
     const [lonMin, latMin, lonMax, latMax] = bbox;
 
-    const nx = 92;
-    const ny = 68;
+    const nx = 160;
+    const ny = 120;
     const elevs = new Float32Array(nx * ny);
     const flood = new Uint8Array(nx * ny);
 
@@ -148,36 +159,35 @@ export class Relief3DEngine {
       if (f) adamGeom = f.geometry;
     }
 
-    // 1. Muestreo bilineal + rasterizado de huella real
-    const temp = new Float32Array(nx * ny);
+    // Interpolación bicúbica suave del DEM real
     for (let j = 0; j < ny; j++) {
       const v = j / (ny - 1);
       const lat = latMin + v * (latMax - latMin);
       for (let i = 0; i < nx; i++) {
         const u = i / (nx - 1);
         const lon = lonMin + u * (lonMax - lonMin);
-        temp[j * nx + i] = Math.max(0, bilinearSample(rawElevs, rnx, rny, u, v));
+        const z = bicubicSample(rawElevs, rnx, rny, u, v);
+        elevs[j * nx + i] = z > 0.2 ? z : 0;
         if (adamGeom && pointInFeature(lon, lat, adamGeom)) {
           flood[j * nx + i] = 1;
         }
       }
     }
 
-    // 2. Una pasada suave de filtro 3x3 solo en tierra para curvas limpias estilo rayshader
-    for (let j = 0; j < ny; j++) {
-      for (let i = 0; i < nx; i++) {
-        const c = temp[j * nx + i];
-        if (c <= 0.6 || i === 0 || j === 0 || i === nx - 1 || j === ny - 1) {
-          elevs[j * nx + i] = c;
-        } else {
-          const avg =
-            (c * 4 +
-              temp[j * nx + i - 1] +
-              temp[j * nx + i + 1] +
-              temp[(j - 1) * nx + i] +
-              temp[(j + 1) * nx + i]) /
-            8;
-          elevs[j * nx + i] = avg;
+    // Suavizado ligero para eliminar cualquier escalón residual de cuantización
+    const smoothed = new Float32Array(elevs);
+    for (let pass = 0; pass < 2; pass++) {
+      const src = pass === 0 ? elevs : smoothed;
+      const dst = pass === 0 ? smoothed : elevs;
+      for (let j = 1; j < ny - 1; j++) {
+        for (let i = 1; i < nx - 1; i++) {
+          const idx = j * nx + i;
+          if (src[idx] <= 0.5) {
+            dst[idx] = 0;
+          } else {
+            dst[idx] =
+              (src[idx] * 4 + src[idx - 1] + src[idx + 1] + src[idx - nx] + src[idx + nx]) * 0.125;
+          }
         }
       }
     }
@@ -201,6 +211,16 @@ export class Relief3DEngine {
     this.canvas.width = Math.floor(this.width * dpr);
     this.canvas.height = Math.floor(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Resolución interna nítida para el rasterizador Z-buffer
+    this.rw = Math.min(960, this.width);
+    this.rh = Math.round(this.rw * (this.height / this.width));
+    this._off.width = this.rw;
+    this._off.height = this.rh;
+    this._img = this._offCtx.createImageData(this.rw, this.rh);
+    this._pix = new Uint32Array(this._img.data.buffer);
+    this._zbuf = new Float32Array(this.rw * this.rh);
+
     this.render();
   }
 
@@ -220,17 +240,12 @@ export class Relief3DEngine {
   }
 
   resetView() {
-    this.applyPreset("anfiteatro");
-  }
-
-  applyPreset(key) {
-    const p = PRESETS_3D[key] || PRESETS_3D.anfiteatro;
-    this.state.yaw = p.yaw;
-    this.state.pitch = p.pitch;
-    this.state.zoom = p.zoom;
-    this.state.exag = p.exag;
+    this.state.yaw = DEFAULT_VIEW.yaw;
+    this.state.pitch = DEFAULT_VIEW.pitch;
+    this.state.zoom = DEFAULT_VIEW.zoom;
+    this.state.exag = DEFAULT_VIEW.exag;
     this.render();
-    this.onAnnounce(`Relieve centrado: ${p.label}.`);
+    this.onAnnounce("Maqueta 3D centrada.");
   }
 
   _bindEvents() {
@@ -259,6 +274,8 @@ export class Relief3DEngine {
       }
     });
 
+    this.canvas.addEventListener("dblclick", () => this.resetView());
+
     this.canvas.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") { e.preventDefault(); this.state.yaw -= 0.12; this.render(); }
       else if (e.key === "ArrowRight") { e.preventDefault(); this.state.yaw += 0.12; this.render(); }
@@ -270,7 +287,7 @@ export class Relief3DEngine {
     });
   }
 
-  _project(nxCoord, nyCoord, zMeters) {
+  _project(nxCoord, nyCoord, zMeters, w, h) {
     // Sistema dextrógiro: +x Este (mar), +y Norte (Oliva), +z Altitud ARRIBA
     const x = nxCoord * 1.24;
     const y = nyCoord * 0.88;
@@ -281,38 +298,83 @@ export class Relief3DEngine {
     const rx = x * cy - y * sy;
     const ry = x * sy + y * cy;
 
-    // Elevación de cámara: pitch=0 vista horizontal (z arriba), pitch=pi/2 vista cenital (Norte arriba)
     const cp = Math.cos(this.state.pitch);
     const sp = Math.sin(this.state.pitch);
-    const py = ry * sp + z * cp;       // Arriba en pantalla: montañas SIEMPRE hacia arriba
-    const depth = -ry * cp + z * sp;   // Mayor depth = más cerca de la cámara (se dibuja después)
+    const py = ry * sp + z * cp;
+    const depth = -ry * cp + z * sp;
 
     const persp = 3.8 / (3.8 - depth * 0.45);
-    const scale = Math.min(this.width, this.height) * 0.43 * this.state.zoom * persp;
+    const scale = Math.min(w, h) * 0.43 * this.state.zoom * persp;
     return {
-      sx: this.width * 0.5 + rx * scale,
-      sy: this.height * 0.58 - py * scale,
+      sx: w * 0.5 + rx * scale,
+      sy: h * 0.59 - py * scale,
       depth,
     };
   }
 
+  _rasterizeTri(x0, y0, z0, x1, y1, z1, x2, y2, z2, r, g, b) {
+    const rw = this.rw;
+    const rh = this.rh;
+    const minX = Math.max(0, Math.floor(Math.min(x0, x1, x2)));
+    const maxX = Math.min(rw - 1, Math.ceil(Math.max(x0, x1, x2)));
+    const minY = Math.max(0, Math.floor(Math.min(y0, y1, y2)));
+    const maxY = Math.min(rh - 1, Math.ceil(Math.max(y0, y1, y2)));
+    if (minX > maxX || minY > maxY) return;
+
+    const denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+    if (Math.abs(denom) < 1e-5) return;
+    const invD = 1.0 / denom;
+
+    // Color packed ABGR (little-endian Uint32Array para ImageData)
+    const packed =
+      (255 << 24) |
+      ((Math.min(255, Math.max(0, b | 0))) << 16) |
+      ((Math.min(255, Math.max(0, g | 0))) << 8) |
+      Math.min(255, Math.max(0, r | 0));
+
+    const pix = this._pix;
+    const zbuf = this._zbuf;
+    const w0x = y1 - y2, w0y = x2 - x1;
+    const w1x = y2 - y0, w1y = x0 - x2;
+
+    for (let py = minY; py <= maxY; py++) {
+      const cy = py + 0.5;
+      let idx = py * rw + minX;
+      for (let px = minX; px <= maxX; px++) {
+        const cx = px + 0.5;
+        const a = (w0x * (cx - x2) + w0y * (cy - y2)) * invD;
+        if (a < -0.002) { idx++; continue; }
+        const bv = (w1x * (cx - x2) + w1y * (cy - y2)) * invD;
+        if (bv < -0.002) { idx++; continue; }
+        const c = 1.0 - a - bv;
+        if (c < -0.002) { idx++; continue; }
+        const z = a * z0 + bv * z1 + c * z2;
+        if (z > zbuf[idx]) {
+          zbuf[idx] = z;
+          pix[idx] = packed;
+        }
+        idx++;
+      }
+    }
+  }
+
   render() {
     const ctx = this.ctx;
-    if (!ctx || !this.grid) return;
+    if (!ctx || !this.grid || !this._img) return;
 
     const isDark = this.state.theme === "dark";
     const { nx, ny, elevs, flood, bbox } = this.grid;
     const [lonMin, latMin, lonMax, latMax] = bbox;
-    const baseDepthM = -95.0; // Grosor del pedestal diorama
+    const baseDepthM = -105.0;
 
-    // Fondo estudio limpio estilo render rayshader
+    // 1. Fondo estudio limpio
     const bgGrad = ctx.createRadialGradient(
-      this.width * 0.5, this.height * 0.44, this.width * 0.08,
-      this.width * 0.5, this.height * 0.5, this.width * 0.65
+      this.width * 0.5, this.height * 0.42, this.width * 0.08,
+      this.width * 0.5, this.height * 0.5, this.width * 0.68
     );
     if (isDark) {
       bgGrad.addColorStop(0, "#232830");
-      bgGrad.addColorStop(1, "#121519");
+      bgGrad.addColorStop(1, "#111418");
     } else {
       bgGrad.addColorStop(0, "#fbfaf6");
       bgGrad.addColorStop(1, "#e7e2d7");
@@ -320,127 +382,127 @@ export class Relief3DEngine {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Preproyectar superficie superior y base del pedestal
-    const topPts = new Array(ny);
-    const botPts = new Array(ny);
+    // 2. Limpiar Z-buffer y buffer de píxeles transparente
+    this._pix.fill(0);
+    this._zbuf.fill(-1e9);
+
+    const rw = this.rw;
+    const rh = this.rh;
+    const total = nx * ny;
+    const sx = new Float32Array(total);
+    const sy = new Float32Array(total);
+    const sd = new Float32Array(total);
+
     for (let j = 0; j < ny; j++) {
-      topPts[j] = new Array(nx);
-      botPts[j] = new Array(nx);
       const nyc = (j / (ny - 1)) * 2 - 1;
       for (let i = 0; i < nx; i++) {
         const nxc = (i / (nx - 1)) * 2 - 1;
-        const z = elevs[j * nx + i];
-        topPts[j][i] = this._project(nxc, nyc, z);
-        if (i === 0 || j === 0 || i === nx - 1 || j === ny - 1) {
-          botPts[j][i] = this._project(nxc, nyc, baseDepthM);
-        }
+        const idx = j * nx + i;
+        const p = this._project(nxc, nyc, elevs[idx], rw, rh);
+        sx[idx] = p.sx;
+        sy[idx] = p.sy;
+        sd[idx] = p.depth;
       }
     }
 
-    // Sombra suave proyectada bajo el bloque diorama (efecto flotante de maqueta)
-    const c0 = botPts[0][0];
-    const c1 = botPts[0][nx - 1];
-    const c2 = botPts[ny - 1][nx - 1];
-    const c3 = botPts[ny - 1][0];
+    // Sombra suave bajo el pedestal diorama
+    const c0 = this._project(-1, -1, baseDepthM, this.width, this.height);
+    const c1 = this._project(1, -1, baseDepthM, this.width, this.height);
+    const c2 = this._project(1, 1, baseDepthM, this.width, this.height);
+    const c3 = this._project(-1, 1, baseDepthM, this.width, this.height);
     ctx.save();
-    ctx.fillStyle = isDark ? "rgba(0,0,0,0.45)" : "rgba(42,38,30,0.18)";
-    ctx.filter = "blur(10px)";
+    ctx.fillStyle = isDark ? "rgba(0,0,0,0.48)" : "rgba(40,35,28,0.18)";
+    ctx.filter = "blur(12px)";
     ctx.beginPath();
-    ctx.moveTo(c0.sx, c0.sy + 10);
-    ctx.lineTo(c1.sx, c1.sy + 10);
-    ctx.lineTo(c2.sx, c2.sy + 10);
-    ctx.lineTo(c3.sx, c3.sy + 10);
+    ctx.moveTo(c0.sx, c0.sy + 12);
+    ctx.lineTo(c1.sx, c1.sy + 12);
+    ctx.lineTo(c2.sx, c2.sy + 12);
+    ctx.lineTo(c3.sx, c3.sy + 12);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    // Dirección de la luz solar (sol dorado desde el NO / izquierda-arriba)
-    const lx = -0.64, ly = 0.42, lz = 0.64;
-    const faces = [];
+    // 3. Rasterizar superficie de alta resolución con luz solar NO + ambiente + inundación real
+    const lx = -0.60, ly = 0.44, lz = 0.66;
+    const exagScale = 0.045 * this.state.exag;
 
-    // 1. Caras del terreno con sombreado Lambert real + color hipsométrico + agua DANA Adam
     for (let j = 0; j < ny - 1; j++) {
       for (let i = 0; i < nx - 1; i++) {
-        const z00 = elevs[j * nx + i];
-        const z10 = elevs[j * nx + i + 1];
-        const z11 = elevs[(j + 1) * nx + i + 1];
-        const z01 = elevs[(j + 1) * nx + i];
-        const avgZ = (z00 + z10 + z11 + z01) * 0.25;
+        const i00 = j * nx + i;
+        const i10 = i00 + 1;
+        const i01 = i00 + nx;
+        const i11 = i01 + 1;
 
-        // Normales reales (+z arriba) a partir del gradiente del DEM
-        const dzdx = ((z10 - z00) + (z11 - z01)) * 0.036 * this.state.exag;
-        const dzdy = ((z01 - z00) + (z11 - z10)) * 0.036 * this.state.exag;
+        const z00 = elevs[i00], z10 = elevs[i10], z01 = elevs[i01], z11 = elevs[i11];
+        const avgZ = (z00 + z10 + z01 + z11) * 0.25;
+
+        const dzdx = (z10 - z00 + z11 - z01) * exagScale;
+        const dzdy = (z01 - z00 + z11 - z10) * exagScale;
         let nxv = -dzdx, nyv = -dzdy, nzv = 1.0;
         const len = Math.hypot(nxv, nyv, nzv) || 1.0;
         nxv /= len; nyv /= len; nzv /= len;
 
         const diff = Math.max(0, nxv * lx + nyv * ly + nzv * lz);
-        const shade = avgZ <= 0.6 ? 0.94 + 0.06 * nzv : 0.42 + 0.70 * diff;
+        // Sutil efecto de relieve ambiental: llanuras un pelín más claras, barrancos hondos sombreados
+        const shade = avgZ <= 0.5 ? (isDark ? 0.88 : 0.96) : 0.44 + 0.68 * diff;
 
-        let [r, g, b] = hypsometricRGB(avgZ, isDark);
+        let [r, g, b] = hypsometricColor(avgZ, isDark);
 
-        // Si la huella oficial DANA Adam cubre la celda, teñir de agua/ámbar translúcido
-        const isFlooded =
-          this.state.showFlood &&
-          (flood[j * nx + i] || flood[j * nx + i + 1] || flood[(j + 1) * nx + i] || flood[(j + 1) * nx + i + 1]);
-        if (isFlooded) {
-          const fr = isDark ? 227 : 194;
-          const fg = isDark ? 161 : 109;
-          const fb = isDark ? 72 : 21;
-          r = r * 0.28 + fr * 0.72;
-          g = g * 0.28 + fg * 0.72;
-          b = b * 0.28 + fb * 0.72;
+        // Curvas de nivel sutiles cada 150 m (realismo cartográfico rayshader)
+        if (avgZ > 15 && Math.abs((avgZ % 150) - 75) > 72.5) {
+          r *= 0.92; g *= 0.92; b *= 0.92;
         }
 
-        const p00 = topPts[j][i], p10 = topPts[j][i + 1], p11 = topPts[j + 1][i + 1], p01 = topPts[j + 1][i];
-        faces.push({
-          depth: (p00.depth + p10.depth + p11.depth + p01.depth) * 0.25,
-          pts: [p00, p10, p11, p01],
-          fill: `rgb(${Math.min(255, Math.round(r * shade))},${Math.min(255, Math.round(g * shade))},${Math.min(255, Math.round(b * shade))})`,
-        });
+        const isFlooded =
+          this.state.showFlood &&
+          (flood[i00] || flood[i10] || flood[i01] || flood[i11]);
+        if (isFlooded) {
+          const fr = isDark ? 232 : 196;
+          const fg = isDark ? 164 : 108;
+          const fb = isDark ? 72 : 20;
+          r = r * 0.25 + fr * 0.75;
+          g = g * 0.25 + fg * 0.75;
+          b = b * 0.25 + fb * 0.75;
+        }
+
+        const rr = r * shade, gg = g * shade, bb = b * shade;
+        this._rasterizeTri(sx[i00], sy[i00], sd[i00], sx[i10], sy[i10], sd[i10], sx[i11], sy[i11], sd[i11], rr, gg, bb);
+        this._rasterizeTri(sx[i00], sy[i00], sd[i00], sx[i11], sy[i11], sd[i11], sx[i01], sy[i01], sd[i01], rr, gg, bb);
       }
     }
 
-    // 2. Paredes laterales del bloque diorama (skirts de corte rayshader)
-    const addSkirt = (t0, t1, b1, b0, color) => {
-      faces.push({
-        depth: (t0.depth + t1.depth + b1.depth + b0.depth) * 0.25,
-        pts: [t0, t1, b1, b0],
-        fill: color,
-      });
+    // 4. Paredes laterales sólidas del bloque diorama (corte estratificado)
+    const addWall = (iA, iB, nxcA, nycA, nxcB, nycB, rgb) => {
+      const bA = this._project(nxcA, nycA, baseDepthM, rw, rh);
+      const bB = this._project(nxcB, nycB, baseDepthM, rw, rh);
+      this._rasterizeTri(sx[iA], sy[iA], sd[iA], sx[iB], sy[iB], sd[iB], bB.sx, bB.sy, bB.depth, rgb[0], rgb[1], rgb[2]);
+      this._rasterizeTri(sx[iA], sy[iA], sd[iA], bB.sx, bB.sy, bB.depth, bA.sx, bA.sy, bA.depth, rgb[0], rgb[1], rgb[2]);
     };
 
-    const skirtSouth = isDark ? "#2a2723" : "#7e7262";
-    const skirtNorth = isDark ? "#1e1c1a" : "#665c4e";
-    const skirtWest = isDark ? "#332f29" : "#938571";
-    const skirtEast = isDark ? "#24221f" : "#6e6355";
+    const wS = isDark ? [48, 44, 40] : [132, 118, 102];
+    const wN = isDark ? [34, 31, 28] : [102, 92, 78];
+    const wW = isDark ? [60, 55, 48] : [152, 138, 118];
+    const wE = isDark ? [38, 46, 56] : [108, 136, 154]; // Corte marítimo en el borde Este
 
     for (let i = 0; i < nx - 1; i++) {
-      addSkirt(topPts[0][i], topPts[0][i + 1], botPts[0][i + 1], botPts[0][i], skirtSouth);
-      addSkirt(topPts[ny - 1][i], topPts[ny - 1][i + 1], botPts[ny - 1][i + 1], botPts[ny - 1][i], skirtNorth);
+      const u0 = (i / (nx - 1)) * 2 - 1;
+      const u1 = ((i + 1) / (nx - 1)) * 2 - 1;
+      addWall(i, i + 1, u0, -1, u1, -1, wS);
+      addWall((ny - 1) * nx + i, (ny - 1) * nx + i + 1, u0, 1, u1, 1, wN);
     }
     for (let j = 0; j < ny - 1; j++) {
-      addSkirt(topPts[j][0], topPts[j + 1][0], botPts[j + 1][0], botPts[j][0], skirtWest);
-      addSkirt(topPts[j][nx - 1], topPts[j + 1][nx - 1], botPts[j + 1][nx - 1], botPts[j][nx - 1], skirtEast);
+      const v0 = (j / (ny - 1)) * 2 - 1;
+      const v1 = ((j + 1) / (ny - 1)) * 2 - 1;
+      addWall(j * nx, (j + 1) * nx, -1, v0, -1, v1, wW);
+      addWall(j * nx + (nx - 1), (j + 1) * nx + (nx - 1), 1, v0, 1, v1, wE);
     }
 
-    // Ordenar pintor de atrás hacia delante y pintar sin rejilla ruidosa (efecto sólido rayshader!)
-    faces.sort((a, b) => a.depth - b.depth);
-    for (const f of faces) {
-      ctx.beginPath();
-      ctx.moveTo(f.pts[0].sx, f.pts[0].sy);
-      ctx.lineTo(f.pts[1].sx, f.pts[1].sy);
-      ctx.lineTo(f.pts[2].sx, f.pts[2].sy);
-      ctx.lineTo(f.pts[3].sx, f.pts[3].sy);
-      ctx.closePath();
-      ctx.fillStyle = f.fill;
-      ctx.fill();
-      ctx.strokeStyle = f.fill;
-      ctx.lineWidth = 0.65;
-      ctx.stroke();
-    }
+    this._offCtx.putImageData(this._img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(this._off, 0, 0, this.width, this.height);
 
-    // 3. Etiquetas limpias con alfiler vertical fino (solo hitos esenciales)
+    // 5. Alfileres editoriales nítidos (solo pueblos clave y cumbres principales)
     const landmarks = [
       { name: "Oliva", lon: -0.119, lat: 38.919, elev: 28, peak: false },
       { name: "Pego", lon: -0.118, lat: 38.842, elev: 82, peak: false },
@@ -451,28 +513,28 @@ export class Relief3DEngine {
       { name: "Vall d'Ebo", lon: -0.160, lat: 38.805, elev: 520, peak: true },
     ];
 
-    const stemColor = isDark ? "rgba(239,236,230,0.65)" : "rgba(26,25,23,0.55)";
-    const tagBg = isDark ? "rgba(22,26,31,0.88)" : "rgba(255,254,250,0.92)";
+    const stemColor = isDark ? "rgba(239,236,230,0.72)" : "rgba(26,25,23,0.60)";
+    const tagBg = isDark ? "rgba(22,26,31,0.90)" : "rgba(255,254,250,0.94)";
     const tagInk = isDark ? "#efece6" : "#1a1917";
-    const tagBorder = isDark ? "#4e5561" : "#b8b0a1";
+    const tagBorder = isDark ? "#58606d" : "#b8b0a1";
 
     ctx.textAlign = "center";
     for (const lm of landmarks) {
       const nxc = ((lm.lon - lonMin) / (lonMax - lonMin)) * 2 - 1;
       const nyc = ((lm.lat - latMin) / (latMax - latMin)) * 2 - 1;
-      const base = this._project(nxc, nyc, lm.elev);
-      const top = this._project(nxc, nyc, lm.elev + (lm.peak ? 160 : 220));
+      const base = this._project(nxc, nyc, lm.elev, this.width, this.height);
+      const top = this._project(nxc, nyc, lm.elev + (lm.peak ? 170 : 220), this.width, this.height);
 
       ctx.beginPath();
       ctx.moveTo(base.sx, base.sy);
       ctx.lineTo(top.sx, top.sy);
       ctx.strokeStyle = stemColor;
-      ctx.lineWidth = 1.0;
+      ctx.lineWidth = 1.05;
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(base.sx, base.sy, 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = lm.peak ? (isDark ? "#efece6" : "#1a1917") : (isDark ? "#e3a148" : "#c26d15");
+      ctx.arc(base.sx, base.sy, 2.7, 0, Math.PI * 2);
+      ctx.fillStyle = lm.peak ? tagInk : (isDark ? "#e3a148" : "#c26d15");
       ctx.fill();
 
       ctx.font = lm.peak

@@ -1,9 +1,9 @@
 /**
  * Motor Cartográfico MapLibre GL JS (vendorizado en ./vendor/maplibre/)
- * - Capa base estilo World Gray Canvas con nombres de ciudades visibles (claro y oscuro).
- * - Sin jerga de "variable en coropleta": protagonistas son las capas de inundación reales.
- * - Modo "Vista libre" (zoom con rueda + libertad total en 3 ejes) y botón "Centrar vista".
- * - Fallback automático local si falla la red o el WMS del ICV.
+ * - Esri World Gray Canvas (claro/oscuro) con nombres de ciudades SIEMPRE visibles.
+ * - Contorno exterior único y grueso de la Comunitat Valenciana (sin rejilla de municipios).
+ * - Polígonos invisibles interactivos para abrir la ficha al hacer clic en cualquier municipio/sección.
+ * - Vista libre (libertad total en 3 ejes) y Centrar vista.
  */
 
 import { BASEMAPS, HOME_CAMERA, ICV_WMS_SERVICES, PALETTES, THEMES } from "./config.js";
@@ -27,6 +27,115 @@ function buildPatricovaColorExpression(paletteKey) {
     "Geomorfológica", p["Geomorfológica"],
     "#8c8c8c",
   ];
+}
+
+/**
+ * Genera el contorno exterior único de TODA la Comunitat Valenciana en proyección Mercator
+ * usando dilatación morfológica sobre un canvas auxiliar: elimina por completo todas las
+ * divisiones internas entre municipios dejando solo un perímetro exterior limpio y grueso.
+ */
+function buildCvOuterBorderDataUrl(municipiosGeojson, colorHex = "#1a1917") {
+  const lonMin = -1.58, lonMax = 0.58;
+  const latMin = 37.80, latMax = 40.84;
+  const mercY = (lat) => Math.asinh(Math.tan((lat * Math.PI) / 180));
+  const myMin = mercY(latMin);
+  const myMax = mercY(latMax);
+
+  const w = 960;
+  const h = Math.round(w * ((myMax - myMin) / (((lonMax - lonMin) * Math.PI) / 180)));
+
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = w;
+  maskCanvas.height = h;
+  const mctx = maskCanvas.getContext("2d");
+
+  const px = (lon) => ((lon - lonMin) / (lonMax - lonMin)) * w;
+  const py = (lat) => ((myMax - mercY(lat)) / (myMax - myMin)) * h;
+
+  mctx.fillStyle = "#000000";
+  const drawRings = (rings) => {
+    mctx.beginPath();
+    rings.forEach((ring) => {
+      ring.forEach((pt, idx) => {
+        if (idx === 0) mctx.moveTo(px(pt[0]), py(pt[1]));
+        else mctx.lineTo(px(pt[0]), py(pt[1]));
+      });
+      mctx.closePath();
+    });
+    mctx.fill();
+  };
+
+  municipiosGeojson.features.forEach((f) => {
+    if (!f.geometry) return;
+    if (f.geometry.type === "Polygon") drawRings(f.geometry.coordinates);
+    else if (f.geometry.type === "MultiPolygon") f.geometry.coordinates.forEach(drawRings);
+  });
+
+  // Cerrar rendijas microscópicas entre municipios (1 px de expansión interior)
+  const srcData = mctx.getImageData(0, 0, w, h).data;
+  const inside = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) inside[i] = srcData[i * 4 + 3] > 60 ? 1 : 0;
+
+  const solid = new Uint8Array(inside);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      if (!inside[idx]) {
+        const n = inside[idx - 1] + inside[idx + 1] + inside[idx - w] + inside[idx + w];
+        if (n >= 3) solid[idx] = 1;
+      }
+    }
+  }
+
+  // Parsear color HEX del borde
+  const cleanHex = colorHex.replace("#", "");
+  const br = parseInt(cleanHex.slice(0, 2), 16);
+  const bg = parseInt(cleanHex.slice(2, 4), 16);
+  const bb = parseInt(cleanHex.slice(4, 6), 16);
+
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = w;
+  outCanvas.height = h;
+  const octx = outCanvas.getContext("2d");
+  const outImg = octx.createImageData(w, h);
+  const od = outImg.data;
+
+  // Borde grueso limpio (radio 3 px) solo en el perímetro exterior de la CV
+  const rad = 3;
+  for (let y = rad; y < h - rad; y++) {
+    for (let x = rad; x < w - rad; x++) {
+      const idx = y * w + x;
+      if (!solid[idx]) continue;
+      let isEdge = false;
+      for (let dy = -rad; dy <= rad && !isEdge; dy++) {
+        const row = (y + dy) * w;
+        for (let dx = -rad; dx <= rad; dx++) {
+          if (dx * dx + dy * dy <= rad * rad + 1 && !solid[row + x + dx]) {
+            isEdge = true;
+            break;
+          }
+        }
+      }
+      if (isEdge) {
+        const p4 = idx * 4;
+        od[p4] = br;
+        od[p4 + 1] = bg;
+        od[p4 + 2] = bb;
+        od[p4 + 3] = 240;
+      }
+    }
+  }
+  octx.putImageData(outImg, 0, 0);
+
+  return {
+    url: outCanvas.toDataURL("image/png"),
+    coordinates: [
+      [lonMin, latMax],
+      [lonMax, latMax],
+      [lonMax, latMin],
+      [lonMin, latMin],
+    ],
+  };
 }
 
 export class CartographicMapEngine {
@@ -81,7 +190,7 @@ export class CartographicMapEngine {
           container: this.containerId,
           style: {
             version: 8,
-            name: "PR2 World Gray Canvas Atlas",
+            name: "PR2 Esri World Gray Canvas",
             sources: {},
             layers: [
               {
@@ -113,12 +222,15 @@ export class CartographicMapEngine {
             }
           } else if (srcId === "src-basemap" && !this.basemapFailed) {
             this.basemapFailed = true;
-            this._applyFallbackLandOpacity();
+            if (this.map.getLayer("lyr-mun-fill")) {
+              this.map.setPaintProperty("lyr-mun-fill", "fill-opacity", 0.72);
+            }
           }
         });
 
         this.map.on("load", () => {
           this._mountVectorLayers();
+          this._mountCvOuterBorder(this.state.theme);
           this._mountBasemap(this.state.theme);
           this._bindInteractions();
           this.onWmsStatus("Esri World Gray Canvas con nombres de ciudades.");
@@ -129,6 +241,41 @@ export class CartographicMapEngine {
         resolve();
       }
     });
+  }
+
+  _mountCvOuterBorder(themeKey) {
+    const m = this.map;
+    if (!m) return;
+    if (m.getLayer("lyr-cv-border")) m.removeLayer("lyr-cv-border");
+    if (m.getSource("src-cv-border")) m.removeSource("src-cv-border");
+
+    const borderColor = themeKey === "dark" ? "#efece6" : "#1a1917";
+    const imgInfo = buildCvOuterBorderDataUrl(this.datasets.municipios, borderColor);
+
+    m.addSource("src-cv-border", {
+      type: "image",
+      url: imgInfo.url,
+      coordinates: imgInfo.coordinates,
+    });
+
+    const beforeLabels = m.getLayer("lyr-basemap-labels")
+      ? "lyr-basemap-labels"
+      : m.getLayer("lyr-estaciones")
+      ? "lyr-estaciones"
+      : undefined;
+
+    m.addLayer(
+      {
+        id: "lyr-cv-border",
+        type: "raster",
+        source: "src-cv-border",
+        paint: {
+          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.96, 10, 0.88, 12.5, 0.42],
+          "raster-resampling": "linear",
+        },
+      },
+      beforeLabels
+    );
   }
 
   _mountBasemap(themeKey) {
@@ -158,7 +305,6 @@ export class CartographicMapEngine {
       maxzoom: 16,
     });
 
-    // Base gris por debajo de las capas vectoriales
     const beforeBase = m.getLayer("lyr-mun-fill") ? "lyr-mun-fill" : undefined;
     m.addLayer(
       {
@@ -170,7 +316,6 @@ export class CartographicMapEngine {
       beforeBase
     );
 
-    // Nombres de ciudades SIEMPRE visibles por encima de los polígonos y huellas
     const beforeLabels = m.getLayer("lyr-estaciones") ? "lyr-estaciones" : undefined;
     m.addLayer(
       {
@@ -181,11 +326,6 @@ export class CartographicMapEngine {
       },
       beforeLabels
     );
-  }
-
-  _applyFallbackLandOpacity() {
-    if (!this.map || !this.map.getLayer("lyr-mun-fill")) return;
-    this.map.setPaintProperty("lyr-mun-fill", "fill-opacity", this.basemapFailed ? 0.85 : 0.04);
   }
 
   _mountVectorLayers() {
@@ -199,51 +339,28 @@ export class CartographicMapEngine {
     m.addSource("src-eventos", { type: "geojson", data: this.datasets.eventos });
     m.addSource("src-estaciones", { type: "geojson", data: this.datasets.estaciones });
 
-    // 1. Límites municipales sutiles (dejan ver el mapa base gris y los nombres de ciudades!)
+    // Capas interactivas transparentes (CERO rejilla de límites municipales)
     m.addLayer({
       id: "lyr-mun-fill",
       type: "fill",
       source: "src-municipios",
       paint: {
-        "fill-color": ["case", ["==", ["get", "eje_focal"], true], t.focalTint, t.landFallback],
-        "fill-opacity": ["case", ["==", ["get", "eje_focal"], true], 0.14, 0.02],
+        "fill-color": t.landFallback,
+        "fill-opacity": 0.01,
       },
     });
-    m.addLayer({
-      id: "lyr-mun-line",
-      type: "line",
-      source: "src-municipios",
-      paint: {
-        "line-color": ["case", ["==", ["get", "eje_focal"], true], t.focalBorder, t.landBorder],
-        "line-width": ["case", ["==", ["get", "eje_focal"], true], 1.8, 0.5],
-        "line-opacity": ["case", ["==", ["get", "eje_focal"], true], 0.9, 0.55],
-      },
-    });
-
-    // 2. Secciones censales (transparentes salvo contorno limpio y leve realce focal)
     m.addLayer({
       id: "lyr-sec-fill",
       type: "fill",
       source: "src-secciones",
       layout: { visibility: "none" },
       paint: {
-        "fill-color": ["case", ["==", ["get", "eje_focal"], true], t.focalTint, t.landFallback],
-        "fill-opacity": ["case", ["==", ["get", "eje_focal"], true], 0.09, 0.02],
-      },
-    });
-    m.addLayer({
-      id: "lyr-sec-line",
-      type: "line",
-      source: "src-secciones",
-      layout: { visibility: "none" },
-      paint: {
-        "line-color": ["case", ["==", ["get", "eje_focal"], true], t.focalBorder, t.secBorder],
-        "line-width": ["case", ["==", ["get", "eje_focal"], true], 1.0, 0.45],
-        "line-opacity": 0.65,
+        "fill-color": t.landFallback,
+        "fill-opacity": 0.01,
       },
     });
 
-    // 3. PATRICOVA Oficial
+    // PATRICOVA Oficial
     m.addLayer({
       id: "lyr-patricova-fill",
       type: "fill",
@@ -266,7 +383,7 @@ export class CartographicMapEngine {
       },
     });
 
-    // 4. Huella DANA Oct 2024
+    // Huella DANA Oct 2024
     m.addLayer({
       id: "lyr-dana2024",
       type: "fill",
@@ -279,7 +396,7 @@ export class CartographicMapEngine {
       },
     });
 
-    // 5. Huella DANA Adam Oct 2026
+    // Huella DANA Adam Oct 2026
     m.addLayer({
       id: "lyr-dana-adam-2026",
       type: "fill",
@@ -292,7 +409,7 @@ export class CartographicMapEngine {
       },
     });
 
-    // 6. Discordancia Cartográfica (Fuera de PATRICOVA)
+    // Discordancia Cartográfica (Fuera de PATRICOVA)
     m.addLayer({
       id: "lyr-discordancia",
       type: "fill",
@@ -306,7 +423,7 @@ export class CartographicMapEngine {
       },
     });
 
-    // 7. Estaciones pluviométricas y calados SGRT
+    // Estaciones pluviométricas y calados SGRT
     m.addLayer({
       id: "lyr-estaciones",
       type: "circle",
@@ -353,10 +470,8 @@ export class CartographicMapEngine {
     const c = activeEventColors(this.state.palette, this.state.theme);
 
     this.map.setPaintProperty("bg-sea", "background-color", t.sea);
-    this.map.setPaintProperty("lyr-mun-fill", "fill-color", ["case", ["==", ["get", "eje_focal"], true], t.focalTint, t.landFallback]);
-    this.map.setPaintProperty("lyr-mun-line", "line-color", ["case", ["==", ["get", "eje_focal"], true], t.focalBorder, t.landBorder]);
-    this.map.setPaintProperty("lyr-sec-fill", "fill-color", ["case", ["==", ["get", "eje_focal"], true], t.focalTint, t.landFallback]);
-    this.map.setPaintProperty("lyr-sec-line", "line-color", ["case", ["==", ["get", "eje_focal"], true], t.focalBorder, t.secBorder]);
+    this.map.setPaintProperty("lyr-mun-fill", "fill-color", t.landFallback);
+    this.map.setPaintProperty("lyr-sec-fill", "fill-color", t.landFallback);
     this.map.setPaintProperty("lyr-patricova-fill", "fill-color", buildPatricovaColorExpression(this.state.palette));
     this.map.setPaintProperty("lyr-patricova-line", "line-color", t.patricovaLine);
     this.map.setPaintProperty("lyr-dana2024", "fill-color", c.dana2024);
@@ -379,6 +494,7 @@ export class CartographicMapEngine {
   setTheme(themeKey) {
     this.state.theme = themeKey === "dark" ? "dark" : "light";
     if (this.map && this.map.isStyleLoaded()) {
+      this._mountCvOuterBorder(this.state.theme);
       this._mountBasemap(this.state.theme);
     }
     this._reapplyColors();
@@ -398,8 +514,6 @@ export class CartographicMapEngine {
     if (!this.map || !this.map.getLayer("lyr-sec-fill")) return;
     const showSec = scale === "secciones";
     this.map.setLayoutProperty("lyr-sec-fill", "visibility", showSec ? "visible" : "none");
-    this.map.setLayoutProperty("lyr-sec-line", "visibility", showSec ? "visible" : "none");
-    this.map.setLayoutProperty("lyr-mun-line", "visibility", showSec ? "none" : "visible");
   }
 
   setFreeView(enabled) {
@@ -428,6 +542,19 @@ export class CartographicMapEngine {
       duration: 900,
       essential: true,
     });
+  }
+
+  clearAllLayers() {
+    this.setLayerVisibility({
+      patricova: false,
+      dana2024: false,
+      danaAdam2026: false,
+      discordancia: false,
+      estaciones: false,
+    });
+    this.setWmsEnabled(false);
+    this.setScale("municipios");
+    this.setOverlayOpacity(0.65);
   }
 
   setLayerVisibility(partialLayers) {
@@ -465,7 +592,7 @@ export class CartographicMapEngine {
     if (!enabled) {
       if (this.map.getLayer(lyrId)) this.map.removeLayer(lyrId);
       if (this.map.getSource(srcId)) this.map.removeSource(srcId);
-      this.onWmsStatus(customMessage || "Mapa base gris con ciudades activo.");
+      this.onWmsStatus(customMessage || "Esri World Gray Canvas con nombres de ciudades.");
       return;
     }
     this.wmsErrorCount = 0;
@@ -529,34 +656,14 @@ export class CartographicMapEngine {
     ctx.fillStyle = t.sea;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const fc = this.state.scale === "secciones" ? this.datasets.secciones : this.datasets.municipios;
-    const bbox = this.state.scale === "secciones" ? [-0.25, 38.71, 0.27, 38.98] : [-1.55, 37.84, 0.55, 40.82];
-    const [x0, y0, x1, y1] = bbox;
-    const pad = 28;
-    const s = Math.min((canvas.width - pad * 2) / (x1 - x0), (canvas.height - pad * 2) / (y1 - y0));
-    const ox = (canvas.width - (x1 - x0) * s) / 2;
-    const oy = (canvas.height - (y1 - y0) * s) / 2;
-    const proj = ([lon, lat]) => [ox + (lon - x0) * s, canvas.height - (oy + (lat - y0) * s)];
-
-    fc.features.forEach((f) => {
-      ctx.fillStyle = t.landFallback;
-      ctx.strokeStyle = f.properties.eje_focal ? t.focalBorder : t.landBorder;
-      ctx.lineWidth = f.properties.eje_focal ? 1.4 : 0.6;
-      const drawPoly = (rings) => {
-        ctx.beginPath();
-        rings.forEach((ring) => {
-          ring.forEach((pt, idx) => {
-            const [px, py] = proj(pt);
-            if (idx === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          });
-          ctx.closePath();
-        });
-        ctx.fill();
-        ctx.stroke();
-      };
-      if (f.geometry.type === "Polygon") drawPoly(f.geometry.coordinates);
-      else if (f.geometry.type === "MultiPolygon") f.geometry.coordinates.forEach(drawPoly);
-    });
+    const imgInfo = buildCvOuterBorderDataUrl(this.datasets.municipios, t.focalBorder);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min((canvas.width - 40) / img.width, (canvas.height - 40) / img.height);
+      const dw = img.width * s;
+      const dh = img.height * s;
+      ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+    };
+    img.src = imgInfo.url;
   }
 }

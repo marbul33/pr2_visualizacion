@@ -1,6 +1,6 @@
 /**
  * Controlador de Scrollytelling flotante integrado sobre el mapa full-screen.
- * Sincroniza tarjetas limpias en Times New Roman con la cámara, escala y capas.
+ * Incluye botón "Reiniciar relato" en el paso final y control rápido en el riel lateral.
  */
 
 import { STORY_CHAPTERS } from "./config.js";
@@ -21,6 +21,17 @@ export class ScrollytellingController {
     stepsEl.innerHTML = "";
     if (dotsEl) dotsEl.innerHTML = "";
 
+    if (dotsEl) {
+      const restartDot = document.createElement("button");
+      restartDot.type = "button";
+      restartDot.className = "chapter-restart-dot";
+      restartDot.title = "Reiniciar relato (volver al capítulo I)";
+      restartDot.setAttribute("aria-label", "Reiniciar relato desde el capítulo 1");
+      restartDot.textContent = "↺";
+      restartDot.addEventListener("click", () => this.restart());
+      dotsEl.appendChild(restartDot);
+    }
+
     STORY_CHAPTERS.forEach((ch, idx) => {
       if (dotsEl) {
         const dot = document.createElement("button");
@@ -33,6 +44,7 @@ export class ScrollytellingController {
         this.dotElements.push(dot);
       }
 
+      const isLast = idx === STORY_CHAPTERS.length - 1;
       const article = document.createElement("article");
       article.className = `story-step${idx === 0 ? " is-active" : ""}`;
       article.id = ch.id;
@@ -44,9 +56,16 @@ export class ScrollytellingController {
         <p>${ch.body}</p>
         <div class="step-note"><strong>Dato clave:</strong> ${ch.finding}</div>
         <div class="step-note" style="border-top:0;padding-top:4px;font-style:italic;">${ch.limit}</div>
+        ${isLast ? `<button type="button" class="btn-chip btn-restart-inline" data-restart-story>↺ Reiniciar relato</button>` : ""}
       `;
-      article.addEventListener("click", () => this.activate(idx, false));
+      article.addEventListener("click", (e) => {
+        if (e.target && e.target.closest("[data-restart-story]")) return;
+        this.activate(idx, false);
+      });
       article.addEventListener("focus", () => this.activate(idx, false));
+      const restartBtn = article.querySelector("[data-restart-story]");
+      if (restartBtn) restartBtn.addEventListener("click", () => this.restart());
+
       stepsEl.appendChild(article);
       this.stepElements.push(article);
     });
@@ -77,6 +96,10 @@ export class ScrollytellingController {
         this.activate(Math.max(0, this.activeIndex - 1), true);
       }
     });
+  }
+
+  restart() {
+    this.activate(0, true);
   }
 
   activate(index, scrollIntoView = false) {

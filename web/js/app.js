@@ -273,31 +273,68 @@ async function bootstrap() {
   btnLayers.addEventListener("click", () => setDrawerOpen(drawer.hidden));
   closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
 
-  // Botón flotante prominente "Vista libre" (limpia storytelling y despliega Capas!)
+  // Botón flotante prominente "Vista libre" + 3er botón "Limpiar filtros" (solo en Vista libre)
   const btnFreeView = document.getElementById("btn-free-view");
+  const btnClearFilters = document.getElementById("btn-clear-filters");
   let savedScrollY = 0;
-  const setFreeView = (enable) => {
+
+  const setFreeView = (enable, restoreScroll = true) => {
     if (enable) savedScrollY = window.scrollY;
     document.body.classList.toggle("free-view", enable);
     mapEngine.setFreeView(enable);
     btnFreeView.textContent = enable ? "Volver al relato" : "Vista libre";
     btnFreeView.setAttribute("aria-pressed", String(enable));
+    btnClearFilters.hidden = !enable;
     setDrawerOpen(enable);
     if (mapEngine.map) setTimeout(() => mapEngine.map.resize(), 80);
     if (enable) {
-      mapEngine.setLayerVisibility({ patricova: false, dana2024: false, danaAdam2026: false, discordancia: false, estaciones: false });
-      mapEngine.setWmsEnabled(false);
+      mapEngine.clearAllLayers();
       document.getElementById("chk-wms-icv").checked = false;
       mapEngine.resetView(FREE_VIEW_CAMERA);
       syncControls();
       announce("Vista libre activada. Todas las capas deseleccionadas y panel de capas desplegado.");
     } else {
-      window.scrollTo({ top: savedScrollY, behavior: "auto" });
+      if (restoreScroll) window.scrollTo({ top: savedScrollY, behavior: "auto" });
       toggleOverlayChrome();
       announce("Relato guiado restaurado.");
     }
   };
   btnFreeView.addEventListener("click", () => setFreeView(!mapEngine.state.freeView));
+
+  // Hacer que Relieve 3D, Hallazgos, Datos y el título salgan de Vista libre automáticamente
+  document.querySelectorAll('.topbar a[href^="#"]').forEach((link) => {
+    link.addEventListener("click", (e) => {
+      if (!mapEngine.state.freeView) return;
+      const targetId = link.getAttribute("href");
+      const targetEl = targetId ? document.querySelector(targetId) : null;
+      if (!targetEl) return;
+      e.preventDefault();
+      setFreeView(false, false);
+      requestAnimationFrame(() => {
+        if (targetId === "#story-band") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    });
+  });
+
+  // 3er botón solo visible en Vista libre: "Limpiar filtros" (deja el mapa totalmente desnudo)
+  btnClearFilters.addEventListener("click", () => {
+    mapEngine.clearAllLayers();
+    document.getElementById("chk-wms-icv").checked = false;
+    document.getElementById("chk-palette-cb").checked = false;
+    document.body.classList.remove("palette-cb");
+    mapEngine.setPalette("editorial");
+    document.getElementById("opacity-slider").value = "0.65";
+    document.getElementById("gazetteer-input").value = "";
+    document.getElementById("gazetteer-results").classList.remove("open");
+    document.getElementById("map-inspector").hidden = true;
+    document.querySelectorAll("[data-temporal]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    syncControls();
+    announce("Filtros limpiados. Mapa base desnudo.");
+  });
 
   // Botón flotante "Centrar vista" (recupera norte arriba, sin inclinación y zoom original)
   document.getElementById("btn-reset-view").addEventListener("click", () => {
@@ -407,13 +444,9 @@ async function bootstrap() {
     }
   });
 
-  // Controles del Diorama 3D Rayshader
+  // Controles de la maqueta 3D Rayshader (solo huella y altura; doble clic o R para centrar)
   document.getElementById("chk-relief-flood").addEventListener("change", (e) => relief3D.setShowFlood(e.target.checked));
   document.getElementById("relief-exag-slider").addEventListener("input", (e) => relief3D.setExaggeration(e.target.value));
-  document.getElementById("btn-reset-3d").addEventListener("click", () => relief3D.resetView());
-  document.querySelectorAll("[data-preset-3d]").forEach((btn) => {
-    btn.addEventListener("click", () => relief3D.applyPreset(btn.dataset.preset3d));
-  });
 
   // Filtros tabla
   const tblFilter = document.getElementById("table-search-input");

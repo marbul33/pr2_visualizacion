@@ -682,16 +682,17 @@ body.free-view .site-footer {
   padding: 1.5px 0;
 }
 
-/* Ficha contextual al hacer clic */
+/* Ficha contextual al hacer clic (independiente de Capas y filtros) */
 .map-inspector {
   position: fixed;
   bottom: 20px;
-  right: 22px;
-  z-index: 280;
-  width: min(315px, calc(100vw - 44px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 290;
+  width: min(350px, calc(100vw - 44px));
   padding: 14px 16px;
   background: var(--bg-card);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
   font-size: 0.86rem;
@@ -761,6 +762,34 @@ body.free-view .site-footer {
   background: var(--ink);
   border-color: var(--ink);
   transform: scale(1.25);
+}
+
+.chapter-restart-dot {
+  width: 22px;
+  height: 22px;
+  margin-left: -6.5px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-paper);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+.chapter-restart-dot:hover {
+  background: var(--ink);
+  color: var(--bg-paper);
+}
+
+.btn-restart-inline {
+  margin-top: 14px;
+  font-weight: 700;
 }
 
 /* ==========================================================================
