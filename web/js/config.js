@@ -45,7 +45,7 @@ export const ICV_WMS_SERVICES = {
 };
 
 export const HOME_CAMERA = {
-  center: [-0.45, 39.25],
+  center: [-0.82, 39.26],
   zoom: 7.45,
   pitch: 0,
   bearing: 0,
@@ -134,7 +134,7 @@ export const STORY_CHAPTERS = [
     body: "Entre octubre de 2024 y octubre de 2026, dos episodios extremos han puesto a prueba el plan oficial PATRICOVA en los 542 municipios valencianos.",
     finding: "La DANA del 29/10/2024 anegó 42.550 ha en el eje Magro–Poyo–Albufera; dos años después, la DANA Adam (18–19/10/2026) golpeó La Safor y La Marina Alta.",
     limit: "Vista general autonómica. Al seguir bajando nos acercamos a escala de calle y barrio.",
-    camera: { center: [-0.55, 39.26], zoom: 7.55, pitch: 0, bearing: 0 },
+    camera: { center: [-0.82, 39.26], zoom: 7.45, pitch: 0, bearing: 0 },
     scale: "municipios",
     layers: { patricova: false, dana2024: true, danaAdam2026: true, discordancia: false, estaciones: false },
   },
