@@ -574,7 +574,7 @@ body.free-view .site-footer {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.28s ease;
 }
 
 .floating-map-actions.is-hidden {
@@ -896,7 +896,16 @@ body.hide-story-texts .story-overlay * {
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
   font-size: 0.8rem;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.28s ease;
+}
+
+.map-legend .legend-inner {
+  transition: opacity 0.18s ease;
+  opacity: 1;
+}
+
+.map-legend.is-swapping .legend-inner {
+  opacity: 0;
 }
 
 .map-legend.is-hidden {

@@ -46,6 +46,7 @@ function renderProvenance(manifest, findings) {
     : "Modo de validación sintética (MOCK).";
 }
 
+let lastLegendKey = "";
 function renderLegend(layers) {
   const box = document.getElementById("map-legend");
   if (!box) return;
@@ -55,7 +56,21 @@ function renderLegend(layers) {
   if (layers.discordancia) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--discordance);"></span>Fuera de PATRICOVA</div>`);
   if (layers.patricova) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--patricova);"></span>PATRICOVA oficial</div>`);
   if (layers.estaciones) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-adam);border-radius:50%;"></span>Estaciones y calados</div>`);
-  box.innerHTML = items.length ? items.join("") : `<div class="legend-item">Sin capas superpuestas</div>`;
+  const nextHtml = items.length ? items.join("") : `<div class="legend-item">Sin capas superpuestas</div>`;
+  const nextKey = items.length ? Object.entries(layers).map(([k, v]) => `${k}:${v}`).join("|") : "empty";
+  if (nextKey === lastLegendKey) return;
+  lastLegendKey = nextKey;
+
+  if (!box.innerHTML) {
+    box.innerHTML = `<div class="legend-inner">${nextHtml}</div>`;
+    return;
+  }
+  box.classList.add("is-swapping");
+  clearTimeout(renderLegend._t);
+  renderLegend._t = setTimeout(() => {
+    box.innerHTML = `<div class="legend-inner">${nextHtml}</div>`;
+    box.classList.remove("is-swapping");
+  }, 150);
 }
 
 function buildCalloutHtml(chapterId, municipios, secciones, findings) {
@@ -357,7 +372,8 @@ async function bootstrap() {
     const coverBottom = coverScreen ? coverScreen.getBoundingClientRect().bottom : 0;
     const pastCover = coverBottom <= 140;
     const rect = storyBand.getBoundingClientRect();
-    const inStory = pastCover && rect.bottom > window.innerHeight * 0.45;
+    // Se oculta antes de que asome la sección de la maqueta 3D.
+    const inStory = pastCover && rect.bottom > window.innerHeight * 0.88;
 
     topbar.classList.toggle("is-hidden", !pastCover);
     legendEl.classList.toggle("is-hidden", !inStory);
