@@ -1,16 +1,15 @@
 /* ==========================================================================
-   PR2 — Estilo Editorial Clásico (Times New Roman · Atlas Claro / Oscuro)
-   Mapa full-screen con scrollytelling flotante minimalista y controles bajo demanda
+   PR2 — Estilo Editorial Clásico (Times New Roman · World Gray Canvas Claro/Oscuro)
+   Mapa full-screen, Vista libre real, botón Centrar vista y diorama 3D rayshader
    ========================================================================== */
 
 :root {
-  /* Tema Claro por defecto: papel editorial y tintas sobrias */
   --bg-page: #faf9f5;
   --bg-paper: #ffffff;
   --bg-card: rgba(255, 254, 250, 0.94);
-  --bg-topbar: rgba(250, 249, 245, 0.90);
+  --bg-topbar: rgba(250, 249, 245, 0.92);
   --bg-subtle: #f1eee7;
-  --map-sea: #e7eef2;
+  --map-sea: #e4eaee;
 
   --ink: #1a1917;
   --ink-2: #3d3a35;
@@ -18,14 +17,13 @@
   --rule: #d5cfc3;
   --rule-strong: #9c9588;
 
-  /* Paleta simple y contenida */
   --accent: #1f3a52;
-  --dana-2024: #2b6c94;
-  --dana-adam: #b06818;
-  --discordance: #8c2638;
+  --dana-2024: #256d9c;
+  --dana-adam: #c26d15;
+  --discordance: #961e36;
 
   --font-serif: "Times New Roman", Times, Georgia, serif;
-  --shadow-soft: 0 6px 24px rgba(26, 25, 23, 0.10);
+  --shadow-soft: 0 6px 24px rgba(26, 25, 23, 0.14);
   --radius: 3px;
 }
 
@@ -33,29 +31,34 @@ body.theme-dark {
   --bg-page: #13161a;
   --bg-paper: #191d22;
   --bg-card: rgba(23, 27, 32, 0.93);
-  --bg-topbar: rgba(19, 22, 26, 0.88);
+  --bg-topbar: rgba(19, 22, 26, 0.90);
   --bg-subtle: #21262d;
-  --map-sea: #0f1419;
+  --map-sea: #12161b;
 
   --ink: #efece6;
   --ink-2: #ccc7be;
   --ink-muted: #969085;
-  --rule: #30363f;
-  --rule-strong: #58606d;
+  --rule: #323842;
+  --rule-strong: #5c6472;
 
   --accent: #90b4d4;
-  --dana-2024: #5ca0c9;
-  --dana-adam: #d99b4c;
-  --discordance: #d46a7a;
+  --dana-2024: #52a2d6;
+  --dana-adam: #e3a148;
+  --discordance: #e06279;
 
-  --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.42);
+  --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 
-/* Ajuste discreto daltonismo (mantiene estética sobria) */
 body.palette-cb {
-  --dana-2024: #3b7ea1;
-  --dana-adam: #cc8a00;
-  --discordance: #9b5079;
+  --dana-2024: #0072b2;
+  --dana-adam: #d68f00;
+  --discordance: #994f88;
+}
+
+body.theme-dark.palette-cb {
+  --dana-2024: #56b4e9;
+  --dana-adam: #f0b429;
+  --discordance: #d682be;
 }
 
 *,
@@ -79,6 +82,10 @@ body {
   color: var(--ink);
   overflow-x: hidden;
   transition: background 0.25s ease, color 0.25s ease;
+}
+
+body.free-view {
+  overflow: hidden;
 }
 
 button,
@@ -119,7 +126,7 @@ select {
 }
 
 /* ==========================================================================
-   BARRA SUPERIOR MINIMALISTA (fija, sin ruido)
+   BARRA SUPERIOR MINIMALISTA
    ========================================================================== */
 .topbar {
   position: fixed;
@@ -141,7 +148,6 @@ select {
 .topbar-title {
   font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
@@ -166,7 +172,6 @@ select {
   text-decoration: none;
   cursor: pointer;
   border-bottom: 1px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .nav-link:hover,
@@ -188,7 +193,7 @@ select {
 }
 
 /* ==========================================================================
-   SECCIÓN 1: MAPA FULL-SCREEN + SCROLLYTELLING FLOTANTE
+   MAPA FULL-SCREEN + SCROLLYTELLING FLOTANTE
    ========================================================================== */
 .story-band {
   position: relative;
@@ -204,12 +209,17 @@ select {
   background: var(--map-sea);
 }
 
+body.free-view .map-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
 #map-canvas {
   width: 100%;
   height: 100%;
 }
 
-/* Columna narrativa flotante sobre el mapa a pantalla completa */
 .story-overlay {
   position: relative;
   z-index: 10;
@@ -218,11 +228,18 @@ select {
   pointer-events: none;
 }
 
+body.free-view .story-overlay,
+body.free-view .chapter-dots,
+body.free-view .editorial-section,
+body.free-view .site-footer {
+  display: none;
+}
+
 .hero-card {
   pointer-events: auto;
-  max-width: 440px;
-  margin: 12vh 0 58vh;
-  padding: 28px 30px;
+  max-width: 420px;
+  margin: 12vh 0 56vh;
+  padding: 26px 28px;
   background: var(--bg-card);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
@@ -230,60 +247,59 @@ select {
 }
 
 .kicker {
-  margin: 0 0 10px;
-  font-size: 0.78rem;
+  margin: 0 0 8px;
+  font-size: 0.76rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-muted);
 }
 
 .hero-card h1 {
-  margin: 0 0 14px;
-  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  margin: 0 0 12px;
+  font-size: clamp(1.6rem, 2.4vw, 2.05rem);
   font-weight: 700;
   line-height: 1.18;
   color: var(--ink);
 }
 
 .hero-card p {
-  margin: 0 0 14px;
-  font-size: 0.98rem;
+  margin: 0 0 12px;
+  font-size: 0.96rem;
   color: var(--ink-2);
 }
 
 .hairline {
   border: 0;
   border-top: 1px solid var(--rule);
-  margin: 16px 0;
+  margin: 14px 0;
 }
 
 .hero-meta {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--ink-muted);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .scroll-cue {
-  margin-top: 14px;
-  font-size: 0.85rem;
+  margin-top: 12px;
+  font-size: 0.86rem;
   font-style: italic;
   color: var(--accent);
 }
 
-/* Tarjetas flotantes de capítulos */
 .story-step {
   pointer-events: auto;
-  max-width: 390px;
-  margin: 0 0 64vh;
-  padding: 22px 26px;
+  max-width: 380px;
+  margin: 0 0 62vh;
+  padding: 20px 24px;
   background: var(--bg-card);
   border: 1px solid var(--rule);
   border-left: 3px solid var(--rule-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
-  opacity: 0.72;
+  opacity: 0.74;
   transition: opacity 0.25s ease, border-color 0.25s ease;
 }
 
@@ -297,7 +313,7 @@ select {
 }
 
 .step-kicker {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -306,7 +322,7 @@ select {
 
 .story-step h2 {
   margin: 0 0 10px;
-  font-size: 1.28rem;
+  font-size: 1.24rem;
   font-weight: 700;
   line-height: 1.24;
   color: var(--ink);
@@ -319,10 +335,10 @@ select {
 }
 
 .step-note {
-  margin-top: 10px;
-  padding-top: 9px;
+  margin-top: 9px;
+  padding-top: 8px;
   border-top: 1px solid var(--rule);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--ink-muted);
 }
 
@@ -331,14 +347,64 @@ select {
 }
 
 /* ==========================================================================
-   CONTROLES DISCRETOS DEL MAPA (colapsados por defecto)
+   BOTONES FLOTANTES VISIBLES: "VISTA LIBRE" + "CENTRAR VISTA"
+   ========================================================================== */
+.floating-map-actions {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 360;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.2s ease;
+}
+
+.floating-map-actions.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fab-btn {
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.fab-btn:hover {
+  border-color: var(--ink);
+}
+
+.fab-btn.is-primary {
+  background: var(--ink);
+  color: var(--bg-paper);
+  border-color: var(--ink);
+}
+
+.fab-btn.is-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   PANEL DE CAPAS (desplegado automáticamente en Vista libre)
    ========================================================================== */
 .layers-drawer {
   position: fixed;
   top: 62px;
   right: 22px;
   z-index: 350;
-  width: 280px;
+  width: 276px;
   max-height: calc(100vh - 110px);
   overflow-y: auto;
   padding: 18px 20px;
@@ -363,16 +429,16 @@ select {
 
 .drawer-header h3 {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .icon-close {
   background: transparent;
   border: 0;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
   color: var(--ink-muted);
@@ -388,7 +454,7 @@ select {
 
 .field-label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -451,9 +517,8 @@ select {
 }
 
 .btn-chip {
-  flex: 1;
-  padding: 5px 6px;
-  font-size: 0.78rem;
+  padding: 5px 10px;
+  font-size: 0.82rem;
   background: var(--bg-paper);
   color: var(--ink-2);
   border: 1px solid var(--rule);
@@ -467,6 +532,11 @@ select {
   background: var(--ink);
   color: var(--bg-paper);
   border-color: var(--ink);
+}
+.temporal-row .btn-chip {
+  flex: 1;
+  padding: 5px 6px;
+  font-size: 0.78rem;
 }
 
 .layer-toggle {
@@ -486,8 +556,8 @@ select {
 
 .swatch {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   margin-right: 7px;
   border-radius: 2px;
   vertical-align: middle;
@@ -506,24 +576,24 @@ select {
 
 .wms-status {
   margin-top: 8px;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-style: italic;
   color: var(--ink-muted);
 }
 
-/* Leyenda minimalista inferior izquierda */
+/* Leyenda minimalista de capas */
 .map-legend {
   position: fixed;
-  bottom: 18px;
+  bottom: 20px;
   left: 22px;
   z-index: 250;
-  min-width: 210px;
-  padding: 9px 12px;
+  padding: 10px 14px;
   background: var(--bg-card);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
-  transition: opacity 0.25s ease;
+  font-size: 0.8rem;
+  transition: opacity 0.2s ease;
 }
 
 .map-legend.is-hidden {
@@ -531,35 +601,21 @@ select {
   pointer-events: none;
 }
 
-.legend-title {
-  font-size: 0.76rem;
-  letter-spacing: 0.03em;
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   color: var(--ink-2);
-  margin-bottom: 5px;
+  padding: 1.5px 0;
 }
 
-.legend-bar {
-  display: flex;
-  height: 8px;
-  border: 1px solid var(--rule);
-  margin-bottom: 3px;
-}
-
-.legend-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.73rem;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Inspector contextual (solo visible tras clic en el mapa) */
+/* Ficha contextual al hacer clic */
 .map-inspector {
   position: fixed;
-  bottom: 18px;
+  bottom: 20px;
   right: 22px;
   z-index: 280;
-  width: min(320px, calc(100vw - 44px));
+  width: min(315px, calc(100vw - 44px));
   padding: 14px 16px;
   background: var(--bg-card);
   border: 1px solid var(--rule);
@@ -591,7 +647,7 @@ select {
 
 .inspector-item span {
   display: block;
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   color: var(--ink-muted);
 }
 
@@ -601,7 +657,7 @@ select {
   color: var(--ink);
 }
 
-/* Indicador discreto de capítulo en el borde derecho durante scroll */
+/* Puntos discretos de capítulos */
 .chapter-dots {
   position: fixed;
   right: 22px;
@@ -611,7 +667,7 @@ select {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.2s ease;
 }
 
 .chapter-dots.is-hidden {
@@ -627,7 +683,6 @@ select {
   background: transparent;
   padding: 0;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
 }
 .chapter-dot.is-active {
   background: var(--ink);
@@ -636,7 +691,7 @@ select {
 }
 
 /* ==========================================================================
-   SECCIONES EDITORIALES INFERIORES (sobre papel limpio)
+   SECCIONES EDITORIALES INFERIORES
    ========================================================================== */
 .editorial-section {
   position: relative;
@@ -653,7 +708,7 @@ select {
 
 .section-head {
   max-width: 680px;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 
 .section-head h2 {
@@ -669,7 +724,7 @@ select {
   color: var(--ink-2);
 }
 
-/* Relieve 3D limpio */
+/* Diorama 3D Rayshader */
 .relief-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -684,17 +739,18 @@ select {
 .relief-presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .relief-frame {
   position: relative;
   width: 100%;
-  height: 470px;
+  height: 520px;
   background: var(--bg-paper);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   overflow: hidden;
+  box-shadow: var(--shadow-soft);
 }
 
 #relief-3d-canvas {
@@ -713,11 +769,11 @@ select {
   justify-content: space-between;
   gap: 12px;
   margin-top: 10px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   color: var(--ink-muted);
 }
 
-/* Preguntas clave P1-P4 estilo periódico */
+/* Hallazgos P1-P4 */
 .findings-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -756,7 +812,7 @@ select {
   color: var(--ink-muted);
 }
 
-/* Tabla limpia tipo publicación científica */
+/* Tabla limpia */
 .table-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -824,16 +880,15 @@ table.data-table tbody tr:hover {
   gap: 12px;
 }
 
-/* Ocultar flechas/controles extra de MapLibre si interfieren con el drawer */
 .maplibregl-ctrl-bottom-right {
-  bottom: 16px;
-  right: 16px;
+  bottom: 20px;
+  right: 18px;
 }
 .maplibregl-ctrl-bottom-left {
-  display: none;
+  bottom: 18px;
+  left: 220px;
 }
 
-/* Responsive */
 @media (max-width: 780px) {
   .topbar {
     padding: 0 14px;
@@ -844,8 +899,15 @@ table.data-table tbody tr:hover {
   .nav-link.hide-mobile {
     display: none;
   }
+  .floating-map-actions {
+    top: 56px;
+  }
+  .fab-btn {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+  }
   .story-overlay {
-    padding: 76px 14px 12vh;
+    padding: 108px 14px 12vh;
   }
   .hero-card,
   .story-step {
@@ -863,5 +925,9 @@ table.data-table tbody tr:hover {
     left: 14px;
     right: 14px;
     width: auto;
+    top: 104px;
+  }
+  .maplibregl-ctrl-bottom-left {
+    display: none;
   }
 }

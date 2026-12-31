@@ -25,6 +25,12 @@
     </nav>
   </header>
 
+  <!-- Botones flotantes bien visibles sobre el mapa -->
+  <div id="floating-map-actions" class="floating-map-actions" role="group" aria-label="Acciones rápidas del mapa">
+    <button id="btn-free-view" type="button" class="fab-btn is-primary" aria-pressed="false">Vista libre</button>
+    <button id="btn-reset-view" type="button" class="fab-btn" title="Volver a la vista centrada original (norte arriba, sin inclinación)">Centrar vista</button>
+  </div>
+
   <main id="main-content">
     <!-- BANDA 1: MAPA FULL-SCREEN CON SCROLLYTELLING INTEGRADO -->
     <section id="story-band" class="story-band" aria-label="Mapa a pantalla completa y relato guiado">
@@ -44,9 +50,9 @@
           <hr class="hairline">
           <div class="hero-meta">
             <span id="data-provenance">Cargando datos oficiales…</span>
-            <span>Cálculo métrico en EPSG:25830 · Visualización en EPSG:4326</span>
+            <span>Cálculo métrico en EPSG:25830 · Mapa en EPSG:4326</span>
           </div>
-          <div class="scroll-cue">Desliza para recorrer el mapa ↓</div>
+          <div class="scroll-cue">Desliza para recorrer el mapa o pulsa «Vista libre» ↓</div>
         </div>
 
         <div id="story-steps"></div>
@@ -56,19 +62,15 @@
     <!-- Indicador discreto de capítulos -->
     <nav id="chapter-dots" class="chapter-dots" aria-label="Capítulos del relato"></nav>
 
-    <!-- Leyenda minimalista -->
-    <div id="map-legend" class="map-legend" aria-live="polite">
-      <div id="legend-title" class="legend-title">Leyenda</div>
-      <div id="legend-bar" class="legend-bar" aria-hidden="true"></div>
-      <div id="legend-labels" class="legend-labels"></div>
-    </div>
+    <!-- Leyenda limpia de capas visibles -->
+    <div id="map-legend" class="map-legend" aria-live="polite"></div>
 
     <!-- Ficha contextual (solo aparece al hacer clic en el mapa) -->
     <aside id="map-inspector" class="map-inspector" aria-live="polite" hidden>
       <div id="inspector-body"></div>
     </aside>
 
-    <!-- Panel de capas (colapsado por defecto) -->
+    <!-- Panel de capas (colapsado en relato, desplegado en Vista libre) -->
     <aside id="layers-drawer" class="layers-drawer" aria-label="Capas, filtros y búsqueda" hidden>
       <div class="drawer-header">
         <h3>Capas y filtros</h3>
@@ -76,7 +78,7 @@
       </div>
 
       <div class="drawer-group search-wrap">
-        <label for="gazetteer-input" class="field-label">Buscar lugar</label>
+        <label for="gazetteer-input" class="field-label">Buscar municipio</label>
         <input id="gazetteer-input" class="control-input" type="search" placeholder="Oliva, Pego, Els Poblets…" autocomplete="off">
         <ul id="gazetteer-results" class="search-results" role="listbox"></ul>
       </div>
@@ -91,25 +93,15 @@
       </div>
 
       <div class="drawer-group">
-        <label for="scale-select" class="field-label">Escala</label>
+        <label for="scale-select" class="field-label">Límites visibles</label>
         <select id="scale-select" class="control-select">
           <option value="municipios">Municipios (542)</option>
           <option value="secciones">Secciones censales (136)</option>
         </select>
-
-        <label for="metric-select" class="field-label">Variable en coropleta</label>
-        <select id="metric-select" class="control-select">
-          <option value="indice_ivsi">Índice IVSI (0–100 · proxy)</option>
-          <option value="tasa_discordancia_cartografica_pct">Discordancia TDC (%)</option>
-          <option value="sup_dana_adam_2026_ha">DANA Adam 2026 (ha)</option>
-          <option value="sup_dana_2024_ha">DANA Oct. 2024 (ha)</option>
-          <option value="renta_media_hogar_eur">Renta hogar ADRH (€)</option>
-          <option value="pct_pob_65_mas">Población ≥ 65 años (%)</option>
-        </select>
       </div>
 
       <div class="drawer-group">
-        <span class="field-label">Capas superpuestas</span>
+        <span class="field-label">Capas de inundación</span>
         <label class="layer-toggle">
           <span><span class="swatch" style="background:#5b84a1;"></span>PATRICOVA oficial</span>
           <input id="chk-patricova" type="checkbox">
@@ -123,7 +115,7 @@
           <input id="chk-adam2026" type="checkbox" checked>
         </label>
         <label class="layer-toggle">
-          <span><span class="swatch" style="background:var(--discordance);"></span>Discordancia (\ PATRICOVA)</span>
+          <span><span class="swatch" style="background:var(--discordance);"></span>Fuera de PATRICOVA</span>
           <input id="chk-discordancia" type="checkbox">
         </label>
         <label class="layer-toggle">
@@ -142,33 +134,33 @@
           <label for="opacity-slider">Opacidad de huellas</label>
           <input id="opacity-slider" type="range" min="0.2" max="1.0" step="0.05" value="0.65">
         </div>
-        <div id="wms-status" class="wms-status">Base vectorial local activa.</div>
+        <div id="wms-status" class="wms-status">Mapa base gris con ciudades activo.</div>
       </div>
     </aside>
 
-    <!-- BANDA 2: RELIEVE 3D -->
+    <!-- BANDA 2: DIORAMA 3D ESTILO RAYSHADER -->
     <section id="sec-relieve-3d" class="editorial-section" aria-labelledby="title-3d">
       <div class="editorial-inner">
         <div class="section-head">
-          <p class="kicker">Relieve topográfico · Terrarium / Copernicus DEM</p>
-          <h2 id="title-3d">El anfiteatro La Safor – La Marina Alta en tres dimensiones</h2>
+          <p class="kicker">Maqueta 3D sombreada · Terrarium / Copernicus DEM</p>
+          <h2 id="title-3d">El anfiteatro La Safor – La Marina Alta en relieve</h2>
           <p>
-            Las sierras de Vall d'Ebo, Segària y el Montgó (753 m) frenan el aire húmedo y canalizan la lluvia hacia el Marjal
-            de Pego-Oliva, el río Girona y el pla de Jávea. Cada columna vertical representa la métrica elegida.
+            Vista en bloque de las sierras de Vall d'Ebo, Segària y el Montgó (753 m) frente al llano litoral.
+            El relieve explica por qué el agua converge en el <strong>Marjal de Pego-Oliva</strong> y el abanico del
+            <strong>río Girona</strong> en Els Poblets.
           </p>
         </div>
 
         <div class="relief-toolbar">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
-            <label for="relief-metric-select" class="sr-only">Métrica en 3D</label>
-            <select id="relief-metric-select" class="control-select" style="width:auto;margin:0;">
-              <option value="indice_ivsi">Índice IVSI (0–100 · proxy)</option>
-              <option value="tasa_discordancia_cartografica_pct">Discordancia TDC (%)</option>
-              <option value="pob_expuesta_estimada_hab">Población expuesta (proxy)</option>
-            </select>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;">
+            <label style="font-size:0.88rem;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="chk-relief-flood" type="checkbox" checked style="accent-color:var(--dana-adam);">
+              <span class="swatch" style="background:var(--dana-adam);margin-right:0;"></span>
+              Huella DANA Adam 2026
+            </label>
             <label style="font-size:0.84rem;color:var(--ink-muted);display:inline-flex;align-items:center;gap:8px;">
-              Relieve
-              <input id="relief-exag-slider" type="range" min="1.0" max="4.0" step="0.1" value="2.2" style="width:90px;accent-color:var(--accent);">
+              Altura
+              <input id="relief-exag-slider" type="range" min="1.2" max="4.0" step="0.1" value="2.3" style="width:92px;accent-color:var(--accent);">
             </label>
           </div>
           <div class="relief-presets">
@@ -176,15 +168,16 @@
             <button type="button" class="btn-chip" data-preset-3d="marjal">Marjal</button>
             <button type="button" class="btn-chip" data-preset-3d="girona">Río Girona</button>
             <button type="button" class="btn-chip" data-preset-3d="montgo">Montgó</button>
+            <button id="btn-reset-3d" type="button" class="btn-chip" style="font-weight:700;">Centrar relieve</button>
           </div>
         </div>
 
         <div class="relief-frame">
-          <canvas id="relief-3d-canvas" tabindex="0" role="img" aria-label="Relieve 3D interactivo entre Oliva, Pego, Els Poblets y Jávea. Arrastra o usa las flechas del teclado para girar."></canvas>
+          <canvas id="relief-3d-canvas" tabindex="0" role="img" aria-label="Maqueta 3D sombreada del relieve entre Oliva, Pego, Els Poblets y Jávea con la huella de inundación de la DANA Adam 2026. Arrastra o usa las flechas para girar; pulsa R para centrar."></canvas>
         </div>
         <div class="relief-caption">
-          <span id="relief-inspector">Haz clic en una columna para consultar su cota y métricas, o arrastra para girar.</span>
-          <span>Teclado: flechas (←↑↓→) y (+ / −)</span>
+          <span>Arrastra para girar la maqueta alrededor de los pueblos y sierras.</span>
+          <span>Teclado: flechas (←↑↓→), zoom (+ / −) y R para centrar</span>
         </div>
       </div>
     </section>
@@ -247,7 +240,7 @@
   <footer class="site-footer" role="contentinfo">
     <div class="footer-inner">
       <span><strong>Marius Bulat Simon</strong> · PR2 Visualización de Datos · Licencia MIT / CC BY 4.0</span>
-      <span>Fuentes: ICV / IDEV · GVA Dades Obertes · INE ADRH · Terrarium DEM · AEMET / AVAMET</span>
+      <span>Fuentes: ICV / IDEV · GVA Dades Obertes · INE ADRH · Terrarium DEM · CARTO Basemaps · AEMET / AVAMET</span>
     </div>
   </footer>
 

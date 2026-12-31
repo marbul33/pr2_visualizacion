@@ -1,9 +1,13 @@
 /**
- * Controlador principal PR2 (diseño editorial simplificado).
- * Full-screen map + scrollytelling flotante + tema Claro/Oscuro + drawer bajo demanda.
+ * Controlador principal PR2.
+ * - Mapa base gris con ciudades visibles (claro / oscuro).
+ * - Sin jerga de "variable en coropleta".
+ * - Botón flotante "Vista libre" (limpia el relato y despliega Capas a pantalla completa).
+ * - Botón "Centrar vista" para recuperar norte/inclinación/zoom originales en 1 clic.
+ * - Diorama 3D estilo Rayshader con huella real DANA Adam 2026.
  */
 
-import { DATA_PATHS, METRICS_CATALOG, PALETTES, STORY_CHAPTERS } from "./config.js";
+import { DATA_PATHS, FREE_VIEW_CAMERA, HOME_CAMERA, STORY_CHAPTERS } from "./config.js";
 import { CartographicMapEngine } from "./map_engine.js";
 import { Relief3DEngine } from "./relief_3d.js";
 import { ScrollytellingController } from "./scrollytelling.js";
@@ -47,12 +51,16 @@ function renderProvenance(manifest, findings) {
     : "Modo de validación sintética (MOCK).";
 }
 
-function renderLegend(metricKey, paletteKey, themeKey) {
-  const spec = METRICS_CATALOG[metricKey] || METRICS_CATALOG.indice_ivsi;
-  const colors = (PALETTES[paletteKey] || PALETTES.editorial)[themeKey].choropleth;
-  document.getElementById("legend-title").textContent = spec.shortLabel;
-  document.getElementById("legend-bar").innerHTML = colors.map((c) => `<span style="flex:1;background:${c};"></span>`).join("");
-  document.getElementById("legend-labels").innerHTML = `<span>${fmtInt(spec.stops[0])}</span><span>${fmtInt(spec.stops[2])}</span><span>${fmtInt(spec.stops[5])} ${spec.unit}</span>`;
+function renderLegend(layers) {
+  const box = document.getElementById("map-legend");
+  if (!box) return;
+  const items = [];
+  if (layers.dana2024) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-2024);"></span>Huella DANA 2024</div>`);
+  if (layers.danaAdam2026) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-adam);"></span>Huella DANA Adam 2026</div>`);
+  if (layers.discordancia) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--discordance);"></span>Fuera de PATRICOVA</div>`);
+  if (layers.patricova) items.push(`<div class="legend-item"><span class="swatch" style="background:#5b84a1;"></span>PATRICOVA oficial</div>`);
+  if (layers.estaciones) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-adam);border-radius:50%;"></span>Estaciones y calados</div>`);
+  box.innerHTML = items.length ? items.join("") : `<div class="legend-item">Sin capas superpuestas</div>`;
 }
 
 function renderInspector(props, kind = "unit") {
@@ -88,10 +96,10 @@ function renderInspector(props, kind = "unit") {
         <button type="button" class="icon-close" data-close-inspector aria-label="Cerrar ficha">×</button>
       </div>
       <div class="inspector-grid">
-        <div class="inspector-item"><span>Índice IVSI (proxy)</span><strong>${fmtDec(props.indice_ivsi, 1)}</strong></div>
-        <div class="inspector-item"><span>Discordancia TDC</span><strong>${fmtDec(props.tasa_discordancia_cartografica_pct, 1)} %</strong></div>
         <div class="inspector-item"><span>DANA Adam 2026</span><strong>${fmtDec(props.sup_dana_adam_2026_ha, 2)} ha</strong></div>
         <div class="inspector-item"><span>DANA Oct. 2024</span><strong>${fmtDec(props.sup_dana_2024_ha, 2)} ha</strong></div>
+        <div class="inspector-item"><span>Fuera PATRICOVA</span><strong>${fmtDec(props.tasa_discordancia_cartografica_pct, 1)} %</strong></div>
+        <div class="inspector-item"><span>Índice IVSI (proxy)</span><strong>${fmtDec(props.indice_ivsi, 1)}</strong></div>
         <div class="inspector-item"><span>Renta hogar (ADRH)</span><strong>${fmtInt(props.renta_media_hogar_eur)} €</strong></div>
         <div class="inspector-item"><span>≥ 65 años / Unipersonal</span><strong>${fmtDec(props.pct_pob_65_mas, 1)}% / ${fmtDec(props.pct_hogares_unipersonales, 1)}%</strong></div>
       </div>
@@ -156,7 +164,7 @@ function renderAccessibleTable(seccionesGeojson, filterText = "", onlyFocal = tr
     .join("");
 }
 
-function buildGazetteer(municipios, secciones) {
+function buildGazetteer(municipios) {
   const items = [
     { label: "Oliva · Marjal de Pego-Oliva", center: [-0.115, 38.914], zoom: 12.1, scale: "secciones" },
     { label: "Pego · Corral de Rata", center: [-0.118, 38.842], zoom: 12.3, scale: "secciones" },
@@ -205,33 +213,25 @@ async function bootstrap() {
   );
   await mapEngine.init();
 
-  const relief3D = new Relief3DEngine("relief-3d-canvas", relieve3d, {
-    onAnnounce: announce,
-    onSelectColumn: (col) => {
-      const box = document.getElementById("relief-inspector");
-      if (box) {
-        box.textContent = `${col.municipio} (${col.id_unidad}) · Cota ${fmtDec(col.altitud_m, 0)} m · IVSI ${fmtDec(col.indice_ivsi, 1)} · TDC ${fmtDec(col.tasa_discordancia_cartografica_pct, 1)} %`;
-      }
-    },
-  });
+  // Relieve 3D estilo Rayshader con la huella real DANA Adam 2026 proyectada
+  const relief3D = new Relief3DEngine("relief-3d-canvas", relieve3d, eventos, { onAnnounce: announce });
   relief3D.init();
 
-  const metricSelect = document.getElementById("metric-select");
   const scaleSelect = document.getElementById("scale-select");
   const syncControls = () => {
-    metricSelect.value = mapEngine.state.metric;
     scaleSelect.value = mapEngine.state.scale;
     document.getElementById("chk-patricova").checked = mapEngine.state.layers.patricova;
     document.getElementById("chk-dana2024").checked = mapEngine.state.layers.dana2024;
     document.getElementById("chk-adam2026").checked = mapEngine.state.layers.danaAdam2026;
     document.getElementById("chk-discordancia").checked = mapEngine.state.layers.discordancia;
     document.getElementById("chk-estaciones").checked = mapEngine.state.layers.estaciones;
-    renderLegend(mapEngine.state.metric, mapEngine.state.palette, mapEngine.state.theme);
+    renderLegend(mapEngine.state.layers);
   };
 
-  // Scrollytelling flotante sobre el mapa full-screen
+  // Scrollytelling flotante (se pausa automáticamente en Vista libre)
   const scrolly = new ScrollytellingController({
     onActivateChapter: (chapter) => {
+      if (mapEngine.state.freeView) return;
       mapEngine.applyChapterState(chapter);
       syncControls();
       announce(`${chapter.num}: ${chapter.title}`);
@@ -241,20 +241,27 @@ async function bootstrap() {
   mapEngine.applyChapterState(STORY_CHAPTERS[0]);
   syncControls();
 
-  // Ocultar leyenda y puntos cuando el usuario baja a las secciones de papel (3D / Hallazgos / Tabla)
+  // Visibilidad del HUD al bajar a las secciones de papel (3D / Hallazgos / Datos)
   const storyBand = document.getElementById("story-band");
   const legendEl = document.getElementById("map-legend");
   const dotsEl = document.getElementById("chapter-dots");
+  const floatingActions = document.getElementById("floating-map-actions");
   const toggleOverlayChrome = () => {
+    if (mapEngine.state.freeView) {
+      legendEl.classList.remove("is-hidden");
+      floatingActions.classList.remove("is-hidden");
+      return;
+    }
     const rect = storyBand.getBoundingClientRect();
     const inStory = rect.bottom > 180;
     legendEl.classList.toggle("is-hidden", !inStory);
+    floatingActions.classList.toggle("is-hidden", !inStory);
     if (dotsEl) dotsEl.classList.toggle("is-hidden", !inStory);
   };
   window.addEventListener("scroll", toggleOverlayChrome, { passive: true });
   toggleOverlayChrome();
 
-  // Drawer "Capas" (cerrado por defecto)
+  // Drawer "Capas"
   const drawer = document.getElementById("layers-drawer");
   const btnLayers = document.getElementById("btn-layers");
   const closeDrawerBtn = document.getElementById("btn-close-drawer");
@@ -266,7 +273,37 @@ async function bootstrap() {
   btnLayers.addEventListener("click", () => setDrawerOpen(drawer.hidden));
   closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
 
-  // Conmutador Tema Claro / Oscuro (actualiza UI + Mapa + 3D)
+  // Botón flotante prominente "Vista libre" (limpia storytelling y despliega Capas!)
+  const btnFreeView = document.getElementById("btn-free-view");
+  let savedScrollY = 0;
+  const setFreeView = (enable) => {
+    if (enable) savedScrollY = window.scrollY;
+    document.body.classList.toggle("free-view", enable);
+    mapEngine.setFreeView(enable);
+    btnFreeView.textContent = enable ? "Volver al relato" : "Vista libre";
+    btnFreeView.setAttribute("aria-pressed", String(enable));
+    setDrawerOpen(enable);
+    if (mapEngine.map) setTimeout(() => mapEngine.map.resize(), 80);
+    if (enable) {
+      mapEngine.setLayerVisibility({ patricova: true, dana2024: true, danaAdam2026: true, discordancia: true, estaciones: true });
+      mapEngine.resetView(FREE_VIEW_CAMERA);
+      syncControls();
+      announce("Vista libre activada. Panel de capas desplegado.");
+    } else {
+      window.scrollTo({ top: savedScrollY, behavior: "auto" });
+      toggleOverlayChrome();
+      announce("Relato guiado restaurado.");
+    }
+  };
+  btnFreeView.addEventListener("click", () => setFreeView(!mapEngine.state.freeView));
+
+  // Botón flotante "Centrar vista" (recupera norte arriba, sin inclinación y zoom original)
+  document.getElementById("btn-reset-view").addEventListener("click", () => {
+    mapEngine.resetView(HOME_CAMERA);
+    announce("Vista del mapa centrada a la posición original.");
+  });
+
+  // Conmutador Modo Claro / Modo Oscuro (cambia UI, mapa base gris y relieve 3D!)
   const btnTheme = document.getElementById("btn-theme");
   btnTheme.addEventListener("click", () => {
     const isDark = document.body.classList.toggle("theme-dark");
@@ -275,28 +312,18 @@ async function bootstrap() {
     btnTheme.setAttribute("aria-pressed", String(isDark));
     mapEngine.setTheme(themeKey);
     relief3D.setTheme(themeKey);
-    renderLegend(mapEngine.state.metric, mapEngine.state.palette, themeKey);
-    announce(isDark ? "Tema oscuro activado." : "Tema claro activado.");
+    announce(isDark ? "Modo oscuro activado." : "Modo claro activado.");
   });
 
-  // Paleta segura para daltonismo (dentro del drawer)
-  const chkCb = document.getElementById("chk-palette-cb");
-  chkCb.addEventListener("change", (e) => {
+  // Paleta segura para daltonismo
+  document.getElementById("chk-palette-cb").addEventListener("change", (e) => {
     const on = e.target.checked;
     document.body.classList.toggle("palette-cb", on);
-    const palKey = on ? "colorblind" : "editorial";
-    mapEngine.setPalette(palKey);
-    relief3D.setPalette(palKey);
-    renderLegend(mapEngine.state.metric, palKey, mapEngine.state.theme);
+    mapEngine.setPalette(on ? "colorblind" : "editorial");
   });
 
-  // Controles de escala, métrica y capas
-  metricSelect.addEventListener("change", (e) => {
-    mapEngine.setMetric(e.target.value);
-    renderLegend(e.target.value, mapEngine.state.palette, mapEngine.state.theme);
-  });
+  // Escala, capas, opacidad y WMS ICV
   scaleSelect.addEventListener("change", (e) => mapEngine.setScale(e.target.value));
-
   const layerMap = {
     patricova: "chk-patricova",
     dana2024: "chk-dana2024",
@@ -307,6 +334,7 @@ async function bootstrap() {
   Object.entries(layerMap).forEach(([key, id]) => {
     document.getElementById(id).addEventListener("change", (e) => {
       mapEngine.setLayerVisibility({ [key]: e.target.checked });
+      renderLegend(mapEngine.state.layers);
     });
   });
 
@@ -321,26 +349,23 @@ async function bootstrap() {
       tempButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
       if (mode === "dana2024") {
         mapEngine.setScale("municipios");
-        mapEngine.setMetric("sup_dana_2024_ha");
         mapEngine.setLayerVisibility({ dana2024: true, danaAdam2026: false, discordancia: true, patricova: true });
-        mapEngine.flyTo({ center: [-0.45, 39.34], zoom: 9.9, pitch: 18, bearing: 0 });
+        mapEngine.flyTo({ center: [-0.45, 39.34], zoom: 10.0, pitch: 15, bearing: 0 });
       } else if (mode === "adam2026") {
         mapEngine.setScale("secciones");
-        mapEngine.setMetric("sup_dana_adam_2026_ha");
         mapEngine.setLayerVisibility({ dana2024: false, danaAdam2026: true, discordancia: true, patricova: true });
-        mapEngine.flyTo({ center: [-0.06, 38.86], zoom: 11.2, pitch: 26, bearing: 6 });
+        mapEngine.flyTo({ center: [-0.06, 38.86], zoom: 11.2, pitch: 20, bearing: 0 });
       } else {
         mapEngine.setScale("secciones");
-        mapEngine.setMetric("tasa_discordancia_cartografica_pct");
         mapEngine.setLayerVisibility({ dana2024: true, danaAdam2026: true, discordancia: true, patricova: true });
-        mapEngine.flyTo({ center: [-0.04, 38.86], zoom: 10.4, pitch: 30, bearing: 0 });
+        mapEngine.flyTo({ center: [-0.04, 38.86], zoom: 10.4, pitch: 0, bearing: 0 });
       }
       syncControls();
     });
   });
 
   // Buscador local dentro del drawer
-  const gazetteer = buildGazetteer(municipios, secciones);
+  const gazetteer = buildGazetteer(municipios);
   const searchInput = document.getElementById("gazetteer-input");
   const searchList = document.getElementById("gazetteer-results");
   searchInput.addEventListener("input", () => {
@@ -362,7 +387,7 @@ async function bootstrap() {
       btn.textContent = hit.label;
       btn.addEventListener("click", () => {
         mapEngine.setScale(hit.scale);
-        mapEngine.flyTo({ center: hit.center, zoom: hit.zoom, pitch: 22, bearing: 0 });
+        mapEngine.flyTo({ center: hit.center, zoom: hit.zoom, pitch: 0, bearing: 0 });
         if (hit.props) renderInspector(hit.props, "unit");
         syncControls();
         searchInput.value = hit.label;
@@ -377,13 +402,14 @@ async function bootstrap() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       searchList.classList.remove("open");
-      setDrawerOpen(false);
+      if (!mapEngine.state.freeView) setDrawerOpen(false);
     }
   });
 
-  // Controles 3D
-  document.getElementById("relief-metric-select").addEventListener("change", (e) => relief3D.setMetric(e.target.value));
+  // Controles del Diorama 3D Rayshader
+  document.getElementById("chk-relief-flood").addEventListener("change", (e) => relief3D.setShowFlood(e.target.checked));
   document.getElementById("relief-exag-slider").addEventListener("input", (e) => relief3D.setExaggeration(e.target.value));
+  document.getElementById("btn-reset-3d").addEventListener("click", () => relief3D.resetView());
   document.querySelectorAll("[data-preset-3d]").forEach((btn) => {
     btn.addEventListener("click", () => relief3D.applyPreset(btn.dataset.preset3d));
   });
