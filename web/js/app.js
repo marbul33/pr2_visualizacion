@@ -200,6 +200,9 @@ async function bootstrap() {
     fetchJson(DATA_PATHS.estaciones),
     fetchJson(DATA_PATHS.relieve3d),
   ]);
+  const cvBorder = await fetch(DATA_PATHS.cvBorder)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
 
   renderProvenance(manifest, findings);
   renderKeyFindings(findings);
@@ -207,7 +210,7 @@ async function bootstrap() {
 
   const mapEngine = new CartographicMapEngine(
     "map-canvas",
-    { municipios, secciones, patricova, eventos, estaciones },
+    { municipios, secciones, patricova, eventos, estaciones, cvBorder },
     {
       onSelectFeature: (props, kind) => renderInspector(props, kind),
     }
@@ -285,13 +288,11 @@ async function bootstrap() {
   btnLayers.addEventListener("click", () => setDrawerOpen(drawer.hidden));
   closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
 
-  // Limpia filtros/controles del drawer y ficha contextual
   const resetFilterInputs = () => {
     document.getElementById("chk-wms-icv").checked = false;
     document.getElementById("chk-palette-cb").checked = false;
     document.body.classList.remove("palette-cb");
     mapEngine.setPalette("editorial");
-    document.getElementById("opacity-slider").value = "0.65";
     document.getElementById("gazetteer-input").value = "";
     document.getElementById("gazetteer-results").classList.remove("open");
     document.getElementById("map-inspector").hidden = true;
@@ -399,9 +400,8 @@ async function bootstrap() {
   });
 
   document.getElementById("chk-wms-icv").addEventListener("change", (e) => mapEngine.setWmsEnabled(e.target.checked));
-  document.getElementById("opacity-slider").addEventListener("input", (e) => mapEngine.setOverlayOpacity(Number(e.target.value)));
 
-  // Comparador temporal
+  // Comparador temporal: "Ambas" encuadra DANA 2024 (L'Horta Sud) y DANA Adam 2026 (Safor/Marina Alta).
   const tempButtons = document.querySelectorAll("[data-temporal]");
   tempButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -416,9 +416,9 @@ async function bootstrap() {
         mapEngine.setLayerVisibility({ dana2024: false, danaAdam2026: true, discordancia: true, patricova: true });
         mapEngine.flyTo({ center: [-0.06, 38.86], zoom: 11.2, pitch: 20, bearing: 0 });
       } else {
-        mapEngine.setScale("secciones");
+        mapEngine.setScale("municipios");
         mapEngine.setLayerVisibility({ dana2024: true, danaAdam2026: true, discordancia: true, patricova: true });
-        mapEngine.flyTo({ center: [-0.04, 38.86], zoom: 10.4, pitch: 0, bearing: 0 });
+        mapEngine.flyTo({ center: [-0.32, 39.12], zoom: 8.35, pitch: 0, bearing: 0 });
       }
       syncControls();
     });

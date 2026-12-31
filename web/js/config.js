@@ -10,6 +10,7 @@ export const DATA_PATHS = {
   patricova: "./data/patricova_zonas.geojson",
   eventos: "./data/eventos_inundacion_2022_2026.geojson",
   estaciones: "./data/estaciones_pluviometria_episodios.geojson",
+  cvBorder: "./data/comunitat_valenciana_contorno.geojson",
   relieve3d: "./data/relieve_3d_malla.json",
 };
 

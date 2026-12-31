@@ -241,9 +241,15 @@ export class CartographicMapEngine {
     const m = this.map;
     if (!m) return;
 
+    const hasVectorBorder = Boolean(this.datasets.cvBorder);
+    if (hasVectorBorder) {
+      m.addSource("src-cv-border-vec", { type: "geojson", data: this.datasets.cvBorder });
+    }
+
     ["light", "dark"].forEach((key) => {
       const bm = BASEMAPS[key];
       const vis = key === this.state.theme ? "visible" : "none";
+      const borderColor = key === "dark" ? "#efece6" : "#1a1917";
 
       m.addSource(`src-basemap-${key}`, {
         type: "raster",
@@ -262,27 +268,43 @@ export class CartographicMapEngine {
         "lyr-mun-fill"
       );
 
-      const borderColor = key === "dark" ? "#efece6" : "#1a1917";
-      const imgInfo = buildCvOuterBorderDataUrl(this.datasets.municipios, borderColor);
-      m.addSource(`src-cv-border-${key}`, {
-        type: "image",
-        url: imgInfo.url,
-        coordinates: imgInfo.coordinates,
-      });
-      m.addLayer(
-        {
-          id: `lyr-cv-border-${key}`,
-          type: "raster",
-          source: `src-cv-border-${key}`,
-          layout: { visibility: vis },
-          paint: {
-            // Se desvanece antes de que los píxeles del raster superen escala 1:1 al hacer zoom in.
-            "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.96, 8.2, 0.92, 9.4, 0.0],
-            "raster-resampling": "linear",
+      // Mismo enfoque que leaflet::addPolygons(valencia, weight=3, fillOpacity=0): nitidez infinita a cualquier zoom.
+      if (hasVectorBorder) {
+        m.addLayer(
+          {
+            id: `lyr-cv-border-${key}`,
+            type: "line",
+            source: "src-cv-border-vec",
+            layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
+            paint: {
+              "line-color": borderColor,
+              "line-width": 2.8,
+              "line-opacity": 1.0,
+            },
           },
-        },
-        "lyr-estaciones"
-      );
+          "lyr-estaciones"
+        );
+      } else {
+        const imgInfo = buildCvOuterBorderDataUrl(this.datasets.municipios, borderColor);
+        m.addSource(`src-cv-border-${key}`, {
+          type: "image",
+          url: imgInfo.url,
+          coordinates: imgInfo.coordinates,
+        });
+        m.addLayer(
+          {
+            id: `lyr-cv-border-${key}`,
+            type: "raster",
+            source: `src-cv-border-${key}`,
+            layout: { visibility: vis },
+            paint: {
+              "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.96, 8.2, 0.92, 9.4, 0.0],
+              "raster-resampling": "linear",
+            },
+          },
+          "lyr-estaciones"
+        );
+      }
 
       m.addSource(`src-basemap-labels-${key}`, {
         type: "raster",
