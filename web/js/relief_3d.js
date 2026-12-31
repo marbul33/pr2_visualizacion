@@ -270,6 +270,17 @@ export class Relief3DEngine {
 
     this.canvas.addEventListener("dblclick", () => this.resetView());
 
+    this.canvas.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.09 : 0.92;
+        this.state.zoom = Math.max(0.7, Math.min(2.15, this.state.zoom * factor));
+        this.render();
+      },
+      { passive: false }
+    );
+
     this.canvas.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") { e.preventDefault(); this.state.yaw -= 0.12; this.render(); }
       else if (e.key === "ArrowRight") { e.preventDefault(); this.state.yaw += 0.12; this.render(); }

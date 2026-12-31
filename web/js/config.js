@@ -176,7 +176,7 @@ export const STORY_CHAPTERS = [
     num: "Capítulo V",
     title: "Dónde se concentra la población más vulnerable",
     body: "Ochenta centímetros de agua pesan distinto según quién viva detrás de la puerta: combinamos exposición física, renta, población mayor de 65 años y hogares unipersonales.",
-    finding: "Las secciones más críticas se sitúan en Oliva (4618104001) y Els Poblets (0390101001). Pulsa sobre cualquier polígono para abrir su ficha.",
+    finding: "Las secciones más críticas se sitúan en Oliva (4618104001) y Els Poblets (0390101001), donde coinciden envejecimiento, hogares unipersonales y afectación directa.",
     limit: "El INE no publica en qué planta vive cada residente mayor de 65 años.",
     camera: { center: [-0.07, 38.86], zoom: 11.0, pitch: 22, bearing: 0 },
     scale: "secciones",

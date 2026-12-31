@@ -228,7 +228,6 @@ export class CartographicMapEngine {
           this._mountVectorLayers();
           this._mountBothThemes();
           this._syncThemeVisibility();
-          this._bindInteractions();
           this.onWmsStatus("Esri World Gray Canvas con nombres de ciudades.");
           resolve();
         });

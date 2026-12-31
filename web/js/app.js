@@ -58,56 +58,160 @@ function renderLegend(layers) {
   box.innerHTML = items.length ? items.join("") : `<div class="legend-item">Sin capas superpuestas</div>`;
 }
 
-function renderInspector(props, kind = "unit") {
-  const card = document.getElementById("map-inspector");
-  const body = document.getElementById("inspector-body");
-  if (!card || !body || !props) return;
+function buildCalloutHtml(chapterId, municipios, secciones, findings) {
+  const muns = municipios.features.map((f) => f.properties);
+  const secs = secciones.features.map((f) => f.properties);
 
-  if (kind === "station") {
-    const isCalado = props.tipo_punto === "CALADO_SGRT_2026";
-    body.innerHTML = `
-      <div class="inspector-top">
-        <strong>${props.nombre}</strong>
-        <button type="button" class="icon-close" data-close-inspector aria-label="Cerrar ficha">×</button>
-      </div>
-      <div class="inspector-grid">
-        <div class="inspector-item"><span>Fuente</span><strong>${props.red}</strong></div>
-        <div class="inspector-item"><span>Episodio</span><strong>${props.id_episodio}</strong></div>
-        ${
-          isCalado
-            ? `<div class="inspector-item"><span>Calado SGRT</span><strong>${fmtDec(props.calado_m, 2)} m</strong></div>`
-            : `<div class="inspector-item"><span>Acumulado 24 h</span><strong>${fmtDec(props.precip_24h_mm, 1)} mm</strong></div>
-               <div class="inspector-item"><span>Máxima 1 h</span><strong>${fmtDec(props.intensidad_1h_mm, 1)} mm/h</strong></div>`
-        }
-      </div>
-    `;
-  } else {
-    body.innerHTML = `
-      <div class="inspector-top">
-        <div>
-          <strong>${props.municipio}</strong>
-          <div style="font-size:0.78rem;color:var(--ink-muted);">${props.comarca} · ${props.id_unidad}</div>
-        </div>
-        <button type="button" class="icon-close" data-close-inspector aria-label="Cerrar ficha">×</button>
-      </div>
-      <div class="inspector-grid">
-        <div class="inspector-item"><span>DANA Adam 2026</span><strong>${fmtDec(props.sup_dana_adam_2026_ha, 2)} ha</strong></div>
-        <div class="inspector-item"><span>DANA Oct. 2024</span><strong>${fmtDec(props.sup_dana_2024_ha, 2)} ha</strong></div>
-        <div class="inspector-item"><span>Fuera PATRICOVA</span><strong>${fmtDec(props.tasa_discordancia_cartografica_pct, 1)} %</strong></div>
-        <div class="inspector-item"><span>Índice IVSI (proxy)</span><strong>${fmtDec(props.indice_ivsi, 1)}</strong></div>
-        <div class="inspector-item"><span>Renta hogar (ADRH)</span><strong>${fmtInt(props.renta_media_hogar_eur)} €</strong></div>
-        <div class="inspector-item"><span>≥ 65 años / Unipersonal</span><strong>${fmtDec(props.pct_pob_65_mas, 1)}% / ${fmtDec(props.pct_hogares_unipersonales, 1)}%</strong></div>
-      </div>
-      <div style="margin-top:8px;font-size:0.76rem;color:var(--ink-muted);font-style:italic;">
-        imputado_flag: ${props.imputado_flag ? `true (${props.metodo_imputacion})` : "false (VERIFICADO)"} · ${props.eje_focal ? "Eje focal" : "Contexto"}
-      </div>
-    `;
+  if (chapterId === "cap-1") {
+    const top = [...muns]
+      .sort((a, b) => b.sup_huella_acum_2022_2026_ha - a.sup_huella_acum_2022_2026_ha)
+      .slice(0, 6);
+    return {
+      tone: "callout-tone-navy",
+      html: `
+        <p class="callout-eyebrow">Resumen 2024–2026 · Top 6 municipios</p>
+        <h3 class="callout-title">Mayor superficie inundada acumulada</h3>
+        <table class="callout-table">
+          <thead><tr><th>#</th><th>Municipio</th><th class="num">Área</th></tr></thead>
+          <tbody>
+            ${top.map((r, i) => `
+              <tr>
+                <td class="callout-rank">${i + 1}</td>
+                <td><strong>${r.municipio}</strong><span class="callout-sub">${r.comarca} · ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} % fuera PATRICOVA</span></td>
+                <td class="callout-val">${fmtInt(r.sup_huella_acum_2022_2026_ha)} ha</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="callout-foot">Huellas oficiales ICV calculadas en EPSG:25830.</div>`,
+    };
   }
 
-  const closeBtn = body.querySelector("[data-close-inspector]");
-  if (closeBtn) closeBtn.addEventListener("click", () => { card.hidden = true; });
-  card.hidden = false;
-  announce(`Ficha abierta: ${props.municipio || props.nombre}`);
+  if (chapterId === "cap-2") {
+    const top = [...muns]
+      .filter((r) => r.sup_dana_2024_ha > 0)
+      .sort((a, b) => b.sup_dana_2024_ha - a.sup_dana_2024_ha)
+      .slice(0, 8);
+    return {
+      tone: "callout-tone-blue",
+      html: `
+        <p class="callout-eyebrow">DANA 29 oct. 2024 · Top 8 municipios</p>
+        <h3 class="callout-title">Hectáreas afectadas y desborde</h3>
+        <table class="callout-table">
+          <thead><tr><th>#</th><th>Municipio</th><th class="num">DANA 24</th></tr></thead>
+          <tbody>
+            ${top.map((r, i) => `
+              <tr>
+                <td class="callout-rank">${i + 1}</td>
+                <td><strong>${r.municipio}</strong><span class="callout-sub">Renta ${fmtInt(r.renta_media_hogar_eur)} € · ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} % fuera PATRICOVA</span></td>
+                <td class="callout-val">${fmtInt(r.sup_dana_2024_ha)} ha</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="callout-foot">Global episodio: 42.550 ha (16,5 % fuera de PATRICOVA).</div>`,
+    };
+  }
+
+  if (chapterId === "cap-3") {
+    const top = [...muns]
+      .filter((r) => r.sup_dana_adam_2026_ha > 0.5)
+      .sort((a, b) => b.sup_dana_adam_2026_ha - a.sup_dana_adam_2026_ha)
+      .slice(0, 8);
+    return {
+      tone: "callout-tone-amber",
+      html: `
+        <p class="callout-eyebrow">DANA Adam oct. 2026 · Top 8 municipios</p>
+        <h3 class="callout-title">Concentración en La Safor y Marina Alta</h3>
+        <table class="callout-table">
+          <thead><tr><th>#</th><th>Municipio</th><th class="num">Adam 26</th></tr></thead>
+          <tbody>
+            ${top.map((r, i) => `
+              <tr>
+                <td class="callout-rank">${i + 1}</td>
+                <td><strong>${r.municipio}</strong><span class="callout-sub">PATRICOVA ${fmtDec(r.pct_cobertura_patricova, 0)} % · ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} % fuera</span></td>
+                <td class="callout-val">${fmtDec(r.sup_dana_adam_2026_ha, 1)} ha</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="callout-foot">Fuente: ICV WFS 2702_DANAAdam2026 (1.022,8 ha).</div>`,
+    };
+  }
+
+  if (chapterId === "cap-4") {
+    const p2 = (findings.questions || []).find((q) => q.id === "P2");
+    const rows = p2 && p2.breakdown ? p2.breakdown : [];
+    return {
+      tone: "callout-tone-plum",
+      html: `
+        <p class="callout-eyebrow">Eje focal · Renta vs. inundabilidad</p>
+        <h3 class="callout-title">Asimetría bimodal (INE ADRH 2024)</h3>
+        <table class="callout-table">
+          <thead><tr><th>Municipio</th><th class="num">Renta media</th></tr></thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr>
+                <td><strong>${r.municipio}</strong><span class="callout-sub">Rango ${fmtInt(r.renta_min_eur)}–${fmtInt(r.renta_max_eur)} € · ${fmtDec(r.pct_patricova_medio, 0)} % PATRICOVA</span></td>
+                <td class="callout-val">${fmtInt(r.renta_media_eur)} €</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="callout-foot">Oliva interior (menor renta) vs. Jávea litoral (mayor renta).</div>`,
+    };
+  }
+
+  if (chapterId === "cap-5") {
+    const top = [...secs]
+      .filter((r) => r.eje_focal === true)
+      .sort((a, b) => b.indice_ivsi - a.indice_ivsi)
+      .slice(0, 6);
+    return {
+      tone: "callout-tone-green",
+      html: `
+        <p class="callout-eyebrow">Top 6 secciones más vulnerables</p>
+        <h3 class="callout-title">Índice IVSI (eje Oliva–Pego–Poblets–Jávea)</h3>
+        <table class="callout-table">
+          <thead><tr><th>#</th><th>Sección</th><th class="num">IVSI</th></tr></thead>
+          <tbody>
+            ${top.map((r, i) => `
+              <tr>
+                <td class="callout-rank">${i + 1}</td>
+                <td><strong>${r.municipio}</strong> · ${r.id_unidad}<span class="callout-sub">≥65a: ${fmtDec(r.pct_pob_65_mas, 1)} % · Unip.: ${fmtDec(r.pct_hogares_unipersonales, 1)} % · ${fmtInt(r.renta_media_hogar_eur)} €</span></td>
+                <td class="callout-val">${fmtDec(r.indice_ivsi, 1)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="callout-foot">IVSI es un índice sintético (proxy) sobre datos INE verificados.</div>`,
+    };
+  }
+
+  const p4 = (findings.questions || []).find((q) => q.id === "P4");
+  const rows = p4 && p4.breakdown ? p4.breakdown : [];
+  return {
+    tone: "callout-tone-slate",
+    html: `
+      <p class="callout-eyebrow">Estacionalidad otoñal · Proxy</p>
+      <h3 class="callout-title">Padrón vs. carga potencial en otoño</h3>
+      <table class="callout-table">
+        <thead><tr><th>Municipio</th><th class="num">Otoño</th></tr></thead>
+        <tbody>
+          ${rows.map((r) => `
+            <tr>
+              <td><strong>${r.municipio}</strong><span class="callout-sub">Padrón ${fmtInt(r.pob_expuesta_padron_hab)} hab. · Factor ${fmtDec(r.multiplicador_otono, 2)}×</span></td>
+              <td class="callout-val">${fmtInt(r.pob_expuesta_otono_hab)}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+      <div class="callout-foot">Total eje focal: 21.050 → 32.712 pers. potenciales (+55,4 %).</div>`,
+  };
+}
+
+function renderChapterCallout(chapterId, municipios, secciones, findings) {
+  const box = document.getElementById("story-callout");
+  if (!box) return;
+  const spec = buildCalloutHtml(chapterId, municipios, secciones, findings);
+  box.className = `story-callout ${spec.tone}`;
+  box.innerHTML = spec.html;
+  void box.offsetWidth;
+  box.classList.add("callout-enter");
 }
 
 function renderKeyFindings(findings) {
@@ -210,10 +314,7 @@ async function bootstrap() {
 
   const mapEngine = new CartographicMapEngine(
     "map-canvas",
-    { municipios, secciones, patricova, eventos, estaciones, cvBorder },
-    {
-      onSelectFeature: (props, kind) => renderInspector(props, kind),
-    }
+    { municipios, secciones, patricova, eventos, estaciones, cvBorder }
   );
   await mapEngine.init();
 
@@ -233,12 +334,14 @@ async function bootstrap() {
     onActivateChapter: (chapter) => {
       if (mapEngine.state.freeView) return;
       mapEngine.applyChapterState(chapter);
+      renderChapterCallout(chapter.id, municipios, secciones, findings);
       syncControls();
       announce(`${chapter.num}: ${chapter.title}`);
     },
   });
   scrolly.mount("story-steps", "chapter-dots");
   mapEngine.applyChapterState(STORY_CHAPTERS[0]);
+  renderChapterCallout(STORY_CHAPTERS[0].id, municipios, secciones, findings);
   syncControls();
 
   const coverScreen = document.getElementById("cover-screen");
@@ -253,12 +356,14 @@ async function bootstrap() {
   const storyBand = document.getElementById("story-band");
   const legendEl = document.getElementById("map-legend");
   const dotsEl = document.getElementById("chapter-dots");
+  const calloutEl = document.getElementById("story-callout");
   const floatingActions = document.getElementById("floating-map-actions");
   const toggleOverlayChrome = () => {
     if (mapEngine.state.freeView) {
       topbar.classList.remove("is-hidden");
       legendEl.classList.remove("is-hidden");
       floatingActions.classList.remove("is-hidden");
+      if (calloutEl) calloutEl.classList.add("is-hidden");
       return;
     }
     const coverBottom = coverScreen ? coverScreen.getBoundingClientRect().bottom : 0;
@@ -269,6 +374,7 @@ async function bootstrap() {
     topbar.classList.toggle("is-hidden", !pastCover);
     legendEl.classList.toggle("is-hidden", !inStory);
     floatingActions.classList.toggle("is-hidden", !inStory);
+    if (calloutEl) calloutEl.classList.toggle("is-hidden", !inStory);
     if (dotsEl) dotsEl.classList.toggle("is-hidden", !inStory);
   };
   window.addEventListener("scroll", toggleOverlayChrome, { passive: true });
@@ -293,7 +399,6 @@ async function bootstrap() {
     mapEngine.setPalette("editorial");
     document.getElementById("gazetteer-input").value = "";
     document.getElementById("gazetteer-results").classList.remove("open");
-    document.getElementById("map-inspector").hidden = true;
     document.querySelectorAll("[data-temporal]").forEach((b) => b.setAttribute("aria-pressed", "false"));
   };
 
@@ -463,7 +568,6 @@ async function bootstrap() {
       btn.addEventListener("click", () => {
         mapEngine.setScale(hit.scale);
         mapEngine.flyTo({ center: hit.center, zoom: hit.zoom, pitch: 0, bearing: 0 });
-        if (hit.props) renderInspector(hit.props, "unit");
         syncControls();
         searchInput.value = hit.label;
         searchList.classList.remove("open");
