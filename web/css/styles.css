@@ -963,6 +963,15 @@ body.free-view .site-footer {
   padding: 72px 24px;
 }
 
+.section-arrive {
+  animation: sectionArrive 0.3s ease-out both;
+}
+
+@keyframes sectionArrive {
+  from { opacity: 0.52; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .editorial-inner {
   max-width: 1080px;
   margin: 0 auto;

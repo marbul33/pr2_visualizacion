@@ -336,21 +336,34 @@ async function bootstrap() {
     if (!mapEngine.state.freeView) setFreeView(true);
   });
 
-  // Hacer que Relieve 3D, Hallazgos, Datos y el título salgan de Vista libre automáticamente
+  // Saltos directos desde la barra superior: instantáneos sin disparar capítulos intermedios.
+  const triggerArrive = (el) => {
+    el.classList.remove("section-arrive");
+    void el.offsetWidth;
+    el.classList.add("section-arrive");
+  };
+
   document.querySelectorAll('.topbar a[href^="#"]').forEach((link) => {
     link.addEventListener("click", (e) => {
-      if (!mapEngine.state.freeView) return;
       const targetId = link.getAttribute("href");
       const targetEl = targetId ? document.querySelector(targetId) : null;
       if (!targetEl) return;
       e.preventDefault();
-      setFreeView(false, false);
+      scrolly.suspendFor(600);
+      if (mapEngine.state.freeView) {
+        setFreeView(false, false);
+      }
       requestAnimationFrame(() => {
         if (targetId === "#story-band") {
-          storyBand.scrollIntoView({ behavior: "smooth", block: "start" });
+          scrolly.activate(0, false);
+          mapEngine.resetView(HOME_CAMERA);
+          syncControls();
+          targetEl.scrollIntoView({ behavior: "instant", block: "start" });
         } else {
-          targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          targetEl.scrollIntoView({ behavior: "instant", block: "start" });
+          triggerArrive(targetEl);
         }
+        toggleOverlayChrome();
       });
     });
   });

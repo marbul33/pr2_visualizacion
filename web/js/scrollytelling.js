@@ -11,6 +11,15 @@ export class ScrollytellingController {
     this.activeIndex = 0;
     this.stepElements = [];
     this.dotElements = [];
+    this.suspended = false;
+  }
+
+  suspendFor(ms = 500) {
+    this.suspended = true;
+    clearTimeout(this._suspendTimer);
+    this._suspendTimer = setTimeout(() => {
+      this.suspended = false;
+    }, ms);
   }
 
   mount(stepsContainerId, dotsContainerId) {
@@ -73,6 +82,7 @@ export class ScrollytellingController {
     if ("IntersectionObserver" in window) {
       const observer = new IntersectionObserver(
         (entries) => {
+          if (this.suspended) return;
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               const idx = Number(entry.target.dataset.chapterIndex);
@@ -99,7 +109,11 @@ export class ScrollytellingController {
   }
 
   restart() {
-    this.activate(0, true);
+    this.suspendFor(450);
+    this.activate(0, false);
+    if (this.stepElements[0]) {
+      this.stepElements[0].scrollIntoView({ behavior: "instant", block: "center" });
+    }
   }
 
   activate(index, scrollIntoView = false) {
