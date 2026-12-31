@@ -213,7 +213,7 @@ export class CartographicMapEngine {
             if (this.wmsErrorCount >= 1) {
               this.setWmsEnabled(false, "WMS ICV no disponible; base gris local activa.");
             }
-          } else if (srcId === "src-basemap" && !this.basemapFailed) {
+          } else if (srcId.startsWith("src-basemap") && !this.basemapFailed) {
             this.basemapFailed = true;
             if (this.map.getLayer("lyr-mun-fill")) {
               this.map.setPaintProperty("lyr-mun-fill", "fill-opacity", 0.72);
@@ -223,8 +223,8 @@ export class CartographicMapEngine {
 
         this.map.on("load", () => {
           this._mountVectorLayers();
-          this._mountCvOuterBorder(this.state.theme);
-          this._mountBasemap(this.state.theme);
+          this._mountBothThemes();
+          this._syncThemeVisibility();
           this._bindInteractions();
           this.onWmsStatus("Esri World Gray Canvas con nombres de ciudades.");
           resolve();
@@ -236,89 +236,83 @@ export class CartographicMapEngine {
     });
   }
 
-  _mountCvOuterBorder(themeKey) {
+  // Ambos temas se montan una sola vez para evitar race conditions de isStyleLoaded() al alternar rápido.
+  _mountBothThemes() {
     const m = this.map;
     if (!m) return;
-    if (m.getLayer("lyr-cv-border")) m.removeLayer("lyr-cv-border");
-    if (m.getSource("src-cv-border")) m.removeSource("src-cv-border");
 
-    const borderColor = themeKey === "dark" ? "#efece6" : "#1a1917";
-    const imgInfo = buildCvOuterBorderDataUrl(this.datasets.municipios, borderColor);
+    ["light", "dark"].forEach((key) => {
+      const bm = BASEMAPS[key];
+      const vis = key === this.state.theme ? "visible" : "none";
 
-    m.addSource("src-cv-border", {
-      type: "image",
-      url: imgInfo.url,
-      coordinates: imgInfo.coordinates,
-    });
-
-    const beforeLabels = m.getLayer("lyr-basemap-labels")
-      ? "lyr-basemap-labels"
-      : m.getLayer("lyr-estaciones")
-      ? "lyr-estaciones"
-      : undefined;
-
-    m.addLayer(
-      {
-        id: "lyr-cv-border",
+      m.addSource(`src-basemap-${key}`, {
         type: "raster",
-        source: "src-cv-border",
-        paint: {
-          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.96, 10, 0.88, 12.5, 0.42],
-          "raster-resampling": "linear",
+        tiles: bm.baseTiles,
+        tileSize: 256,
+        maxzoom: 16,
+      });
+      m.addLayer(
+        {
+          id: `lyr-basemap-${key}`,
+          type: "raster",
+          source: `src-basemap-${key}`,
+          layout: { visibility: vis },
+          paint: { "raster-opacity": 1.0, "raster-fade-duration": 0 },
         },
-      },
-      beforeLabels
-    );
+        "lyr-mun-fill"
+      );
+
+      const borderColor = key === "dark" ? "#efece6" : "#1a1917";
+      const imgInfo = buildCvOuterBorderDataUrl(this.datasets.municipios, borderColor);
+      m.addSource(`src-cv-border-${key}`, {
+        type: "image",
+        url: imgInfo.url,
+        coordinates: imgInfo.coordinates,
+      });
+      m.addLayer(
+        {
+          id: `lyr-cv-border-${key}`,
+          type: "raster",
+          source: `src-cv-border-${key}`,
+          layout: { visibility: vis },
+          paint: {
+            "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.96, 10, 0.88, 12.5, 0.42],
+            "raster-resampling": "linear",
+          },
+        },
+        "lyr-estaciones"
+      );
+
+      m.addSource(`src-basemap-labels-${key}`, {
+        type: "raster",
+        tiles: bm.labelTiles,
+        tileSize: 256,
+        maxzoom: 16,
+      });
+      m.addLayer(
+        {
+          id: `lyr-basemap-labels-${key}`,
+          type: "raster",
+          source: `src-basemap-labels-${key}`,
+          layout: { visibility: vis },
+          paint: { "raster-opacity": 0.96, "raster-fade-duration": 0 },
+        },
+        "lyr-estaciones"
+      );
+    });
   }
 
-  _mountBasemap(themeKey) {
-    const m = this.map;
-    if (!m) return;
-
-    ["lyr-basemap-labels", "lyr-basemap"].forEach((id) => {
-      if (m.getLayer(id)) m.removeLayer(id);
+  _syncThemeVisibility() {
+    if (!this.map) return;
+    const active = this.state.theme;
+    ["light", "dark"].forEach((key) => {
+      const vis = key === active ? "visible" : "none";
+      [`lyr-basemap-${key}`, `lyr-basemap-labels-${key}`, `lyr-cv-border-${key}`].forEach((id) => {
+        if (this.map.getLayer(id)) {
+          this.map.setLayoutProperty(id, "visibility", vis);
+        }
+      });
     });
-    ["src-basemap-labels", "src-basemap"].forEach((id) => {
-      if (m.getSource(id)) m.removeSource(id);
-    });
-
-    const bm = BASEMAPS[themeKey] || BASEMAPS.light;
-    this.basemapFailed = false;
-
-    m.addSource("src-basemap", {
-      type: "raster",
-      tiles: bm.baseTiles,
-      tileSize: 256,
-      maxzoom: 16,
-    });
-    m.addSource("src-basemap-labels", {
-      type: "raster",
-      tiles: bm.labelTiles,
-      tileSize: 256,
-      maxzoom: 16,
-    });
-
-    const beforeBase = m.getLayer("lyr-mun-fill") ? "lyr-mun-fill" : undefined;
-    m.addLayer(
-      {
-        id: "lyr-basemap",
-        type: "raster",
-        source: "src-basemap",
-        paint: { "raster-opacity": 1.0, "raster-fade-duration": 180 },
-      },
-      beforeBase
-    );
-
-    const beforeLabels = m.getLayer("lyr-estaciones") ? "lyr-estaciones" : undefined;
-    m.addLayer(
-      {
-        id: "lyr-basemap-labels",
-        type: "raster",
-        source: "src-basemap-labels",
-        paint: { "raster-opacity": 0.96, "raster-fade-duration": 180 },
-      },
-      beforeLabels
-    );
   }
 
   _mountVectorLayers() {
@@ -486,10 +480,7 @@ export class CartographicMapEngine {
 
   setTheme(themeKey) {
     this.state.theme = themeKey === "dark" ? "dark" : "light";
-    if (this.map && this.map.isStyleLoaded()) {
-      this._mountCvOuterBorder(this.state.theme);
-      this._mountBasemap(this.state.theme);
-    }
+    this._syncThemeVisibility();
     this._reapplyColors();
   }
 
