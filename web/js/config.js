@@ -46,8 +46,8 @@ export const HOME_CAMERA = {
 };
 
 export const FREE_VIEW_CAMERA = {
-  center: [-0.28, 39.12],
-  zoom: 8.15,
+  center: [-0.45, 39.26],
+  zoom: HOME_CAMERA.zoom,
   pitch: 0,
   bearing: 0,
 };
