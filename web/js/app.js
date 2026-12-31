@@ -210,10 +210,6 @@ async function bootstrap() {
     { municipios, secciones, patricova, eventos, estaciones },
     {
       onSelectFeature: (props, kind) => renderInspector(props, kind),
-      onWmsStatus: (msg) => {
-        const el = document.getElementById("wms-status");
-        if (el) el.textContent = msg;
-      },
     }
   );
   await mapEngine.init();
@@ -470,9 +466,7 @@ async function bootstrap() {
     }
   });
 
-  // Controles de la maqueta 3D Rayshader (solo huella y altura; doble clic o R para centrar)
   document.getElementById("chk-relief-flood").addEventListener("change", (e) => relief3D.setShowFlood(e.target.checked));
-  document.getElementById("relief-exag-slider").addEventListener("input", (e) => relief3D.setExaggeration(e.target.value));
 
   // Filtros tabla
   const tblFilter = document.getElementById("table-search-input");

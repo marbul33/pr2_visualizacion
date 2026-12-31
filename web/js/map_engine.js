@@ -34,7 +34,7 @@ function buildCvOuterBorderDataUrl(municipiosGeojson, colorHex = "#1a1917") {
   const myMin = mercY(latMin);
   const myMax = mercY(latMax);
 
-  const w = 960;
+  const w = 1200;
   const h = Math.round(w * ((myMax - myMin) / (((lonMax - lonMin) * Math.PI) / 180)));
 
   const maskCanvas = document.createElement("canvas");
@@ -276,7 +276,8 @@ export class CartographicMapEngine {
           source: `src-cv-border-${key}`,
           layout: { visibility: vis },
           paint: {
-            "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.96, 10, 0.88, 12.5, 0.42],
+            // Se desvanece antes de que los píxeles del raster superen escala 1:1 al hacer zoom in.
+            "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.96, 8.2, 0.92, 9.4, 0.0],
             "raster-resampling": "linear",
           },
         },

@@ -2,8 +2,8 @@
  * Rasterizador Z-buffer propio para la maqueta 3D (DEM 64x48 -> 160x120 bicúbico).
  */
 
-// Yaw rotado +PI para orientar las laderas hacia el espectador; luz ajustada en consecuencia.
-const DEFAULT_VIEW = { yaw: Math.PI - 0.26, pitch: 0.60, zoom: 1.04, exag: 2.35 };
+// Yaw rotado +PI para orientar las laderas hacia el espectador; exageración fija mínima (1.2×).
+const DEFAULT_VIEW = { yaw: Math.PI - 0.26, pitch: 0.60, zoom: 1.04, exag: 1.2 };
 
 function cubicHermite(p0, p1, p2, p3, t) {
   const a = -0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3;
