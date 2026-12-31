@@ -1,0 +1,42 @@
+MIT License (Código Fuente y Pipeline ETL)
+
+Copyright (c) 2026 Marius Bulat Simon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+ATRIBUCIÓN DE ACTIVOS CARTOGRÁFICOS, ESTADÍSTICOS Y LIBRERÍAS DE TERCEROS
+-------------------------------------------------------------------------------
+
+1. Datos Cartográficos y de Emergencias (CC BY 4.0):
+   - Institut Cartogràfic Valencià (ICV) / Generalitat Valenciana (GVA Dades Obertes / IDEV):
+     Cartografía oficial PATRICOVA, delimitaciones municipales/comarcales, huella de
+     inundación DANA 29/10/2024 (2702_DANA2024) y DANA Adam 18-19/10/2026 (2702_DANAAdam2026),
+     y servicios WMS/WFS de Terramapas. Licencia Creative Commons Reconocimiento 4.0 (CC BY 4.0).
+   - Copernicus Emergency Management Service (© European Union, 2024-2026):
+     Activaciones EMSR773 y cartografía satelital de emergencia integrada en nodos ICV.
+
+2. Datos Estadísticos y Demográficos (Reutilización Sector Público / CC BY 4.0):
+   - Instituto Nacional de Estadística (INE) e Institut Valencià d'Estadística (IVE):
+     Seccionado censal (CUSEC), Censo Anual de Población (2024-2026) y Atlas de Distribución
+     de Renta de los Hogares (ADRH).
+   - Registros hidrometeorológicos documentados: AEMET OpenData y red AVAMET.
+
+3. Librerías Open Source en Cliente Web:
+   - MapLibre GL JS (BSD-3-Clause License, Copyright (c) MapLibre contributors).

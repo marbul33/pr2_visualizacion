@@ -1,0 +1,237 @@
+{
+  "origen_dato": "OFICIAL_CONSOLIDADO",
+  "generated_at_utc": "2026-12-31T13:46:15Z",
+  "summary_kpis": {
+    "municipios_cv_analizados": 542,
+    "secciones_eje_analizadas": 136,
+    "secciones_foco_4_municipios": 37,
+    "huella_dana_2024_ha": 42550.2,
+    "tdc_dana_2024_pct": 16.5,
+    "huella_dana_adam_2026_ha": 1022.8,
+    "tdc_dana_adam_2026_pct": 3.3,
+    "pob_expuesta_eje_padron_hab": 21050,
+    "pob_expuesta_eje_otono_hab": 32712
+  },
+  "questions": [
+    {
+      "id": "P1",
+      "title": "Discordancia cartográfica: ¿Cuánto desborda la realidad (2024 y Adam 2026) fuera de PATRICOVA?",
+      "verdict": "En la DANA del 29/10/2024 (42,550.2 ha verificadas ICV), un 16.5% (7,031.9 ha) inundó terreno fuera de la envolvente PATRICOVA. En la DANA Adam (18–19/10/2026, 1,022.8 ha cartografiadas en el corredor Girona–Gallinera–Bullent), la discordancia alcanzó el 3.3% (33.3 ha fuera de PATRICOVA), concentrándose en Oliva (822.44 ha), Els Poblets (66.44 ha) y Pego.",
+      "traceable_metrics": [
+        "sup_dana_2024_ha",
+        "sup_dana_adam_2026_ha",
+        "sup_discordancia_ha",
+        "tasa_discordancia_cartografica_pct"
+      ],
+      "nature": "VERIFICADO",
+      "limitation": "La capa WFS 2702_DANAAdam2026 del ICV delimita la lámina fluvial continua del eje Girona–Gallinera–Oliva, pero omite anegamientos pluviales urbanos breves en Jávea/Xàbia pese a sus 429 mm verificados y >140 rescates.",
+      "breakdown": [
+        {
+          "municipio": "Oliva",
+          "ha_adam_2026": 822.44,
+          "ha_fuera_patricova": 26.03,
+          "tdc_pct": 3.2
+        },
+        {
+          "municipio": "Els Poblets",
+          "ha_adam_2026": 66.44,
+          "ha_fuera_patricova": 0.01,
+          "tdc_pct": 0.0
+        },
+        {
+          "municipio": "Pego",
+          "ha_adam_2026": 23.31,
+          "ha_fuera_patricova": 0.21,
+          "tdc_pct": 0.9
+        },
+        {
+          "municipio": "Jávea/Xàbia",
+          "ha_adam_2026": 0.0,
+          "ha_fuera_patricova": 0.0,
+          "tdc_pct": 0.0
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "title": "Asimetría socioeconómica: ¿Es lineal o bimodal la relación entre renta y riesgo?",
+      "verdict": "Se confirma una estructura bimodal en el eje La Safor – La Marina Alta: las secciones interiores y de llanura tradicional (Pego y casco bajo de Oliva) presentan rentas medias por hogar más bajas con alta cobertura PATRICOVA y exposición real, mientras sectores litorales turísticos de Jávea/Xàbia y frente marítimo combinan rentas superiores con exposición severa en antiguas zonas húmedas y el río Gorgos.",
+      "traceable_metrics": [
+        "renta_media_hogar_eur",
+        "pct_cobertura_patricova",
+        "pct_unidad_inundada_obs",
+        "indice_ivsi"
+      ],
+      "nature": "VERIFICADO (Renta ADRH) + ESTIMADO_PROXY (IVSI)",
+      "limitation": "Efecto MAUP / falacia ecológica a escala de sección censal: una misma sección puede agrupar viviendas en planta baja vulnerables junto a bloques en altura con mayor capacidad de resguardo.",
+      "breakdown": [
+        {
+          "municipio": "Jávea/Xàbia",
+          "n_secciones": 12,
+          "renta_media_eur": 35474.0,
+          "renta_min_eur": 28984.0,
+          "renta_max_eur": 46407.0,
+          "pct_patricova_medio": 34.9,
+          "ivsi_medio": 40.0
+        },
+        {
+          "municipio": "Els Poblets",
+          "n_secciones": 1,
+          "renta_media_eur": 32899.0,
+          "renta_min_eur": 32899.0,
+          "renta_max_eur": 32899.0,
+          "pct_patricova_medio": 98.6,
+          "ivsi_medio": 92.8
+        },
+        {
+          "municipio": "Pego",
+          "n_secciones": 6,
+          "renta_media_eur": 32240.0,
+          "renta_min_eur": 30867.0,
+          "renta_max_eur": 35037.0,
+          "pct_patricova_medio": 21.4,
+          "ivsi_medio": 57.3
+        },
+        {
+          "municipio": "Oliva",
+          "n_secciones": 18,
+          "renta_media_eur": 31930.0,
+          "renta_min_eur": 24330.0,
+          "renta_max_eur": 39688.0,
+          "pct_patricova_medio": 40.4,
+          "ivsi_medio": 73.3
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "title": "Islas de vulnerabilidad crítica: ¿Dónde convergen envejecimiento, soledad e inundación?",
+      "verdict": "El cruce multivariable en DuckDB identifica las 6 secciones prioritarias para 112 GVA / ES-Alert (encabezadas por Oliva CUSEC 4618104001 con IVSI=100.0), donde coinciden elevadas tasas de población ≥65 años (23.6%), hogares unipersonales (33.5%) y afectación física en cuenca corta.",
+      "traceable_metrics": [
+        "pct_pob_65_mas",
+        "pct_hogares_unipersonales",
+        "indice_fragilidad_unipersonal_65",
+        "indice_ivsi"
+      ],
+      "nature": "VERIFICADO (INE ADRH) + ESTIMADO_PROXY (IVSI)",
+      "limitation": "El INE no publica en abierto la cota de planta habitada (planta baja vs pisos altos) por residente mayor de 65 años.",
+      "breakdown": [
+        {
+          "id_unidad": "4618104001",
+          "municipio": "Oliva",
+          "pob_total_hab": 1325,
+          "pct_pob_65_mas": 23.6,
+          "pct_hogares_unipersonales": 33.5,
+          "renta_media_hogar_eur": 27380.0,
+          "sup_dana_adam_2026_ha": 53.21,
+          "tasa_discordancia_cartografica_pct": 6.09,
+          "indice_ivsi": 100.0,
+          "imputado_flag": false
+        },
+        {
+          "id_unidad": "0390101001",
+          "municipio": "Els Poblets",
+          "pob_total_hab": 2769,
+          "pct_pob_65_mas": 35.3,
+          "pct_hogares_unipersonales": 34.5,
+          "renta_media_hogar_eur": 32899.0,
+          "sup_dana_adam_2026_ha": 66.44,
+          "tasa_discordancia_cartografica_pct": 0.02,
+          "indice_ivsi": 92.81,
+          "imputado_flag": false
+        },
+        {
+          "id_unidad": "4618101003",
+          "municipio": "Oliva",
+          "pob_total_hab": 1547,
+          "pct_pob_65_mas": 16.2,
+          "pct_hogares_unipersonales": 27.0,
+          "renta_media_hogar_eur": 28184.0,
+          "sup_dana_adam_2026_ha": 12.96,
+          "tasa_discordancia_cartografica_pct": 46.68,
+          "indice_ivsi": 84.07,
+          "imputado_flag": false
+        },
+        {
+          "id_unidad": "4618102004",
+          "municipio": "Oliva",
+          "pob_total_hab": 2513,
+          "pct_pob_65_mas": 21.9,
+          "pct_hogares_unipersonales": 32.6,
+          "renta_media_hogar_eur": 36303.0,
+          "sup_dana_adam_2026_ha": 272.66,
+          "tasa_discordancia_cartografica_pct": 0.11,
+          "indice_ivsi": 83.96,
+          "imputado_flag": false
+        },
+        {
+          "id_unidad": "4618101002",
+          "municipio": "Oliva",
+          "pob_total_hab": 916,
+          "pct_pob_65_mas": 25.9,
+          "pct_hogares_unipersonales": 32.1,
+          "renta_media_hogar_eur": 30575.0,
+          "sup_dana_adam_2026_ha": 2.05,
+          "tasa_discordancia_cartografica_pct": 100.0,
+          "indice_ivsi": 83.9,
+          "imputado_flag": false
+        },
+        {
+          "id_unidad": "4618101001",
+          "municipio": "Oliva",
+          "pob_total_hab": 2155,
+          "pct_pob_65_mas": 25.0,
+          "pct_hogares_unipersonales": 30.0,
+          "renta_media_hogar_eur": 32276.0,
+          "sup_dana_adam_2026_ha": 3.56,
+          "tasa_discordancia_cartografica_pct": 100.0,
+          "indice_ivsi": 83.85,
+          "imputado_flag": false
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "title": "Presión estacional otoñal: ¿Cuánto amplifica el turismo la exposición real frente al padrón?",
+      "verdict": "En los 4 municipios focales, la estimación dasimétrica por padrón sitúa en 21,050 hab. la población expuesta, pero la carga residencial potencial durante la ventana crítica de DANAs (septiembre–noviembre) asciende a 32,712 personas potenciales (+55.4%), con el mayor multiplicador en Jávea/Xàbia (1.74×) y Els Poblets (1.62×).",
+      "traceable_metrics": [
+        "pob_total_hab",
+        "pob_expuesta_estimada_hab",
+        "ratio_presion_estacional",
+        "pob_potencial_otono_hab"
+      ],
+      "nature": "ESTIMADO_PROXY",
+      "limitation": "Estimación paramétrica basada en estructura residencial litoral; requiere datos cerrados de telefonía móvil anónima por antena para conocer la ocupación exacta hora a hora durante el 18/10/2026.",
+      "breakdown": [
+        {
+          "municipio": "Oliva",
+          "pob_padron_hab": 26538.0,
+          "pob_expuesta_padron_hab": 10327.0,
+          "pob_expuesta_otono_hab": 15284.0,
+          "multiplicador_otono": 1.48
+        },
+        {
+          "municipio": "Jávea/Xàbia",
+          "pob_padron_hab": 30332.0,
+          "pob_expuesta_padron_hab": 7254.0,
+          "pob_expuesta_otono_hab": 12621.0,
+          "multiplicador_otono": 1.74
+        },
+        {
+          "municipio": "Els Poblets",
+          "pob_padron_hab": 2769.0,
+          "pob_expuesta_padron_hab": 1775.0,
+          "pob_expuesta_otono_hab": 2876.0,
+          "multiplicador_otono": 1.62
+        },
+        {
+          "municipio": "Pego",
+          "pob_padron_hab": 10831.0,
+          "pob_expuesta_padron_hab": 1694.0,
+          "pob_expuesta_otono_hab": 1931.0,
+          "multiplicador_otono": 1.14
+        }
+      ]
+    }
+  ]
+}

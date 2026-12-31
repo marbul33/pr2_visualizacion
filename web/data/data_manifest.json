@@ -1,0 +1,74 @@
+{
+  "pipeline_mode": "real",
+  "video_closure_ready": true,
+  "origen_dato": "OFICIAL_CONSOLIDADO",
+  "crs_metric": "EPSG:25830",
+  "crs_export": "EPSG:4326",
+  "generated_at_utc": "2026-12-31T13:46:15Z",
+  "elapsed_seconds": 28.28,
+  "validation": [
+    {
+      "layer": "municipios_cv_contextual",
+      "rows": 542,
+      "imputed_rows": 2,
+      "imputed_pct": 0.37,
+      "origins": {
+        "OFICIAL_CONSOLIDADO": 542
+      },
+      "status": "PASSED"
+    },
+    {
+      "layer": "secciones_eje_estudio",
+      "rows": 136,
+      "imputed_rows": 0,
+      "imputed_pct": 0.0,
+      "origins": {
+        "OFICIAL_CONSOLIDADO": 136
+      },
+      "status": "PASSED"
+    }
+  ],
+  "exports": [
+    {
+      "file": "municipios_cv_contextual.geojson",
+      "features": 542,
+      "bytes": 1607543
+    },
+    {
+      "file": "secciones_eje_estudio.geojson",
+      "features": 136,
+      "bytes": 383876
+    },
+    {
+      "file": "patricova_zonas.geojson",
+      "features": 7,
+      "bytes": 966842
+    },
+    {
+      "file": "eventos_inundacion_2022_2026.geojson",
+      "features": 4,
+      "bytes": 793178
+    },
+    {
+      "file": "estaciones_pluviometria_episodios.geojson",
+      "features": 88,
+      "bytes": 45999
+    },
+    {
+      "file": "relieve_3d_malla.json",
+      "nodes": 3072,
+      "columns": 81,
+      "bytes": 38464
+    }
+  ],
+  "sources": [
+    "ICV / IDEV WFS 0105_Delimitaciones (ms:ICV.Municipios, 542 municipios)",
+    "GVA Dades Obertes Secciones Censales 2026 (ca_seccion_censal_20261205.geojson, 3.515 secciones)",
+    "ICV / IDEV WFS 0701_InfraestructuraVerde (PATRICOVA Peligrosidad + ArcGIS REST Geomorfológica)",
+    "ICV WFS 2702_DANA2024 (Huella oficial DANA 29/10/2024)",
+    "ICV WFS 2702_DANAAdam2026 (Huella oficial y calados SGRT DANA Adam 18-19/10/2026)",
+    "INE ADRH 2024 por Sección Censal (Tablas 30833/30841, 30962/30970, 31250/31258)",
+    "AWS Open Data Elevation Tiles (Mapzen Terrarium DEM: SRTM / Copernicus / GMTED)",
+    "AEMET / AVAMET Registros pluviométricos verificados (DANA 2022, Oct 2024, DANA Adam Oct 2026)"
+  ]
+}

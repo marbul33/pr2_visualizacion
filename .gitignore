@@ -1,0 +1,24 @@
+# Entornos virtuales de Python y cachés
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Caché temporal de descargas brutas pesadas (reproducibles vía download_official_data.py)
+data_pipeline/raw_cache/
+data_pipeline/_probe_sources.py
+
+# Guion de vídeo, borradores de grabación y material auxiliar local no desplegable
+docs/video_script.md
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+
+# Archivos temporales del sistema operativo / IDE
+.DS_Store
+Thumbs.db
+*.log
+.vscode/settings.json

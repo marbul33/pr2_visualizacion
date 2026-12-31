@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riesgo vs. Vulnerabilidad Real · PATRICOVA y DANAs 2022–2026 (Comunitat Valenciana)</title>
+  <meta name="description" content="Cartografía científica, scrollytelling editorial y relieve 3D: auditoría de PATRICOVA frente a la DANA 2024 y la DANA Adam 2026 en la Comunitat Valenciana y el eje Oliva, Pego, Els Poblets y Jávea.">
+  <link rel="stylesheet" href="./vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+  <div id="a11y-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="top-nav" role="banner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">PR2</span>
+      <div>
+        <span class="brand-title">Riesgo vs. Vulnerabilidad Real · Comunitat Valenciana</span>
+        <span class="brand-sub">PATRICOVA · DANA Oct. 2024 · DANA Adam Oct. 2026 · Eje Oliva–Pego–Els Poblets–Jávea</span>
+      </div>
+    </div>
+
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="#scrolly-layout">Narrativa y Visor</a>
+      <a href="#sec-relieve-3d">Escena 3D Relieve</a>
+      <a href="#sec-preguntas">Preguntas Clave (P1–P4)</a>
+      <a href="#sec-tabla">Tabla Accesible</a>
+      <button id="btn-palette-cb" type="button" class="btn" aria-pressed="false" title="Alternar paleta segura para daltonismo Cividis/Okabe-Ito">
+        Paleta Daltonismo
+      </button>
+      <button id="btn-toggle-explorer" type="button" class="btn btn-accent" aria-pressed="false">
+        Modo Explorador Completo
+      </button>
+    </nav>
+  </header>
+
+  <div id="data-status-bar" class="data-status-bar" role="status" aria-live="polite">
+    Cargando manifiesto de verificación de datos...
+  </div>
+
+  <main id="main-content">
+    <!-- SECCIÓN 1: SCROLLYTELLING EDITORIAL POR DEFECTO + VISOR SINCRONIZADO -->
+    <section id="scrolly-layout" class="scrolly-layout" aria-label="Narrativa editorial sincronizada con el visor cartográfico">
+      <div class="narrative-rail">
+        <div class="hero-editorial">
+          <p class="kicker">Visualización Científica · EPSG:25830 → EPSG:4326</p>
+          <h1>Cartografía del riesgo frente a la vulnerabilidad real en la Comunitat Valenciana</h1>
+          <p class="hero-lead">
+            Auditoría empírica de la cartografía preventiva <strong>PATRICOVA</strong> frente a las huellas oficiales de la
+            <strong>DANA del 29/10/2024</strong> y la <strong>DANA Adam (18–19/10/2026)</strong>, cruzadas con renta y demografía
+            del <strong>INE ADRH</strong> en el corredor <strong>Oliva, Pego, Els Poblets y Jávea/Xàbia</strong>.
+          </p>
+          <div id="hero-kpis" class="hero-kpis" aria-label="Indicadores principales del estudio"></div>
+        </div>
+
+        <nav id="chapter-nav-mini" class="chapter-nav-mini" aria-label="Selector rápido de capítulos"></nav>
+        <p style="font-size:0.75rem;color:var(--text-muted);margin:0 0 14px;">
+          Desplaza para avanzar por los 6 capítulos sincronizados o usa <kbd>Alt</kbd>+<kbd>↓</kbd>/<kbd>↑</kbd> con teclado.
+        </p>
+
+        <div id="story-steps"></div>
+      </div>
+
+      <div class="map-stage" role="region" aria-label="Visor cartográfico interactivo MapLibre">
+        <div id="map-canvas"></div>
+
+        <!-- HUD Superior: Buscador Gazetteer local + Comparador Temporal -->
+        <div class="map-hud-top">
+          <div class="hud-card search-box">
+            <label for="gazetteer-input" class="sr-only">Buscar municipio, sección censal o cuenca</label>
+            <input id="gazetteer-input" type="search" placeholder="Buscar municipio, CUSEC o río (ej. Oliva, Els Poblets)..." autocomplete="off">
+            <ul id="gazetteer-results" class="search-results" role="listbox" aria-label="Resultados de búsqueda territorial"></ul>
+          </div>
+
+          <div class="hud-card temporal-bar" role="group" aria-label="Comparador temporal de episodios DANA">
+            <span style="font-size:0.73rem;font-family:var(--font-mono);color:var(--text-muted);margin-right:4px;">COMPARADOR:</span>
+            <button type="button" class="btn" data-temporal="dana2024" aria-pressed="true">DANA Oct. 2024</button>
+            <button type="button" class="btn" data-temporal="adam2026" aria-pressed="false">DANA Adam 2026</button>
+            <button type="button" class="btn" data-temporal="comparar" aria-pressed="false">Comparar + Discordancia</button>
+          </div>
+        </div>
+
+        <!-- HUD Lateral Derecho: Selector de capas estilo visor.gva+ pulido -->
+        <aside class="map-hud-right" aria-label="Control de capas y métricas cartográficas">
+          <div class="hud-card">
+            <h3 class="hud-section-title">Escala y Métrica Coroplética</h3>
+            <label for="scale-select" class="sr-only">Escala territorial</label>
+            <select id="scale-select" class="control-select">
+              <option value="municipios">Macro CV · 542 Municipios</option>
+              <option value="secciones">Detalle Eje · 136 Secciones (CUSEC)</option>
+            </select>
+
+            <label for="metric-select" class="sr-only">Variable representada</label>
+            <select id="metric-select" class="control-select">
+              <option value="indice_ivsi">Índice IVSI (0–100 · PROXY)</option>
+              <option value="tasa_discordancia_cartografica_pct">Discordancia TDC fuera PATRICOVA (%)</option>
+              <option value="sup_dana_adam_2026_ha">Huella DANA Adam Oct. 2026 (ha)</option>
+              <option value="sup_dana_2024_ha">Huella DANA Oct. 2024 (ha)</option>
+              <option value="renta_media_hogar_eur">Renta Media Hogar ADRH (€)</option>
+              <option value="pct_pob_65_mas">Envejecimiento ≥65 años (%)</option>
+            </select>
+
+            <h3 class="hud-section-title" style="margin-top:10px;">Capas Temáticas y WMS ICV</h3>
+            <label class="layer-toggle">
+              <span><span class="swatch" style="background:#2171b5;"></span>PATRICOVA Oficial</span>
+              <input id="chk-patricova" type="checkbox">
+            </label>
+            <label class="layer-toggle">
+              <span><span class="swatch" style="background:#38bdf8;"></span>Huella DANA 29/10/2024</span>
+              <input id="chk-dana2024" type="checkbox" checked>
+            </label>
+            <label class="layer-toggle">
+              <span><span class="swatch" style="background:#f59e0b;"></span>Huella DANA Adam 2026</span>
+              <input id="chk-adam2026" type="checkbox" checked>
+            </label>
+            <label class="layer-toggle">
+              <span><span class="swatch" style="background:#e879f9;"></span>Discordancia (\ PATRICOVA)</span>
+              <input id="chk-discordancia" type="checkbox">
+            </label>
+            <label class="layer-toggle">
+              <span><span class="swatch" style="background:#fbbf24;border-radius:50%;"></span>Pluviómetros / Calados SGRT</span>
+              <input id="chk-estaciones" type="checkbox" checked>
+            </label>
+            <label class="layer-toggle">
+              <span>WMS ICV Mapa Base (en vivo)</span>
+              <input id="chk-wms-icv" type="checkbox">
+            </label>
+
+            <div class="slider-row" style="margin-top:8px;">
+              <label for="opacity-slider">Opacidad de huellas DANA</label>
+              <input id="opacity-slider" type="range" min="0.2" max="1.0" step="0.05" value="0.72">
+            </div>
+            <div id="wms-status" class="wms-status" role="status">Inicializando motor cartográfico...</div>
+          </div>
+        </aside>
+
+        <!-- HUD Inferior: Leyenda Dinámica + Inspector Epistemológico -->
+        <div class="map-hud-bottom">
+          <div class="hud-card" style="min-width:250px;">
+            <div id="legend-title" style="font-size:0.78rem;font-weight:700;">Leyenda</div>
+            <div id="legend-bar" class="legend-bar" aria-hidden="true"></div>
+            <div id="legend-labels" class="legend-labels"></div>
+          </div>
+
+          <div class="hud-card inspector-card" aria-live="polite">
+            <h3 class="hud-section-title" style="margin-bottom:4px;">Inspector Territorial (Clic en el mapa)</h3>
+            <div id="inspector-body">Haz clic en cualquier municipio, sección censal o estación para auditar hechos verificados y proxies.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: ESCENA 3D COMPLEMENTARIA DE RELIEVE TOPOGRÁFICO Y DATOS -->
+    <section id="sec-relieve-3d" class="content-section" aria-labelledby="title-3d">
+      <div class="section-header">
+        <p class="kicker">Visualización 3D Complementaria · MDT Terrarium / Copernicus DEM</p>
+        <h2 id="title-3d">Relieve 3D del anfiteatro La Safor – La Marina Alta y exposición por sección censal</h2>
+        <p>
+          La topografía explica lo que un mapa plano oculta: las sierras de <strong>Vall d'Ebo, Segària y el Montgó (753 m)</strong>
+          actúan como barrera orográfica que dispara la convección y canaliza la escorrentía hacia el <strong>Marjal de Pego-Oliva</strong>,
+          el abanico del <strong>Río Girona en Els Poblets</strong> y el <strong>Pla de Jávea/Xàbia</strong>. Cada columna vertical codifica
+          la métrica seleccionada sobre la cota real del terreno.
+        </p>
+      </div>
+
+      <div class="relief-shell">
+        <div class="relief-viewport">
+          <canvas id="relief-3d-canvas" tabindex="0" role="img" aria-label="Escena 3D interactiva del relieve entre Oliva, Pego, Els Poblets y Jávea con columnas de vulnerabilidad IVSI y discordancia cartográfica. Usa las flechas del teclado para rotar e inclinar, y más o menos para hacer zoom."></canvas>
+          <div class="relief-overlay-hint">Arrastra o usa Flechas (←↑↓→) y (+/-) · Clic en una columna para inspeccionar</div>
+        </div>
+
+        <aside class="relief-controls" aria-label="Controles de la escena 3D">
+          <div>
+            <h3 class="hud-section-title">Métrica Codificada en Columnas 3D</h3>
+            <label for="relief-metric-select" class="sr-only">Métrica de altura y color en 3D</label>
+            <select id="relief-metric-select" class="control-select">
+              <option value="indice_ivsi">Índice IVSI de Vulnerabilidad (0–100 · PROXY)</option>
+              <option value="tasa_discordancia_cartografica_pct">Tasa de Discordancia Cartográfica TDC (%)</option>
+              <option value="pob_expuesta_estimada_hab">Población Expuesta Estimada (hab · PROXY)</option>
+            </select>
+          </div>
+
+          <div class="slider-row">
+            <label for="relief-exag-slider">Exageración vertical del relieve: <strong id="relief-exag-val">2.3×</strong></label>
+            <input id="relief-exag-slider" type="range" min="1.0" max="4.2" step="0.1" value="2.3">
+          </div>
+
+          <div>
+            <h3 class="hud-section-title">Vistas Predefinidas de Cuenca</h3>
+            <div class="preset-grid">
+              <button type="button" class="btn" data-preset-3d="anfiteatro">Anfiteatro CV</button>
+              <button type="button" class="btn" data-preset-3d="marjal">Marjal Oliva–Pego</button>
+              <button type="button" class="btn" data-preset-3d="girona">Río Girona · Poblets</button>
+              <button type="button" class="btn" data-preset-3d="montgo">Montgó · Jávea</button>
+            </div>
+          </div>
+
+          <div class="hud-card" style="padding:12px;font-size:0.8rem;">
+            <h3 class="hud-section-title">Inspector de Columna 3D</h3>
+            <div id="relief-inspector" aria-live="polite">
+              Haz clic en cualquiera de las columnas 3D para leer su cota ortométrica (m s.n.m.), IVSI y afectación en DANA Adam 2026.
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: PREGUNTAS CLAVE CON HALLAZGOS TRAZABLES Y LIMITACIONES -->
+    <section id="sec-preguntas" class="content-section" aria-labelledby="title-preguntas">
+      <div class="section-header">
+        <p class="kicker">Respuestas Trazables · Auditoría DuckDB sobre Datos Oficiales</p>
+        <h2 id="title-preguntas">Preguntas clave (P1–P4): hechos verificados, estimaciones proxy y limitaciones</h2>
+        <p>
+          Cada hallazgo proviene directamente de consultas SQL reproducibles en <code>data_pipeline/spatial_etl.py</code> sobre las
+          capas oficiales del ICV y el INE ADRH, separando explícitamente observaciones verificadas de modelos proxy.
+        </p>
+      </div>
+      <div id="findings-grid" class="findings-grid"></div>
+    </section>
+
+    <!-- SECCIÓN 4: RESUMEN TEXTUAL ALTERNATIVO Y TABLA ACCESIBLE -->
+    <section id="sec-tabla" class="content-section" aria-labelledby="title-tabla">
+      <div class="section-header">
+        <p class="kicker">Accesibilidad Real · Alternativa Textual Completa</p>
+        <h2 id="title-tabla">Tabla auditable de secciones censales (CUSEC) con unidades y trazabilidad</h2>
+        <p>
+          Alternativa tabular navegable por teclado y lectores de pantalla con todas las magnitudes en unidades homogéneas
+          (<code>hab</code>, <code>€</code>, <code>%</code>, <code>ha</code>) y estado explícito de imputación (<code>imputado_flag</code>).
+        </p>
+      </div>
+
+      <div class="table-toolbar">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+          <label for="table-search-input" class="sr-only">Filtrar tabla por municipio o CUSEC</label>
+          <input id="table-search-input" type="search" placeholder="Filtrar municipio o CUSEC..." style="padding:7px 10px;border-radius:6px;border:1px solid var(--border-strong);background:#0a1220;color:#fff;font-size:0.83rem;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.83rem;color:var(--text-secondary);">
+            <input id="table-focal-only" type="checkbox" checked style="accent-color:var(--accent-primary);">
+            Solo eje focal (Oliva, Pego, Els Poblets y Jávea/Xàbia)
+          </label>
+        </div>
+        <div id="table-count-summary" style="font-size:0.8rem;font-family:var(--font-mono);color:var(--text-muted);"></div>
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="Tabla de datos por sección censal" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">CUSEC (DIM)</th>
+              <th scope="col">Municipio (DIM)</th>
+              <th scope="col" class="num">Población (hab)</th>
+              <th scope="col" class="num">Renta Hogar (€)</th>
+              <th scope="col" class="num">≥65 años (%)</th>
+              <th scope="col" class="num">Unipersonal (%)</th>
+              <th scope="col" class="num">DANA Adam 26 (ha)</th>
+              <th scope="col" class="num">Discordancia TDC (%)</th>
+              <th scope="col" class="num">IVSI (PROXY)</th>
+              <th scope="col">Trazabilidad</th>
+            </tr>
+          </thead>
+          <tbody id="accessible-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div>
+      <strong>Marius Bulat Simon</strong> · PR2 Proyecto de Visualización de Datos (Open Source · Licencia MIT / CC BY 4.0)
+    </div>
+    <div>
+      Fuentes: ICV / IDEV (PATRICOVA, 2702_DANA2024, 2702_DANAAdam2026) · GVA Dades Obertes · INE ADRH · Copernicus/Terrarium DEM · AEMET/AVAMET
+    </div>
+  </footer>
+
+  <script src="./vendor/maplibre/maplibre-gl.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
