@@ -1,7 +1,6 @@
 /**
  * Configuración central de la aplicación web PR2.
- * TODAS las rutas de datos son estrictamente relativas (`./data/...`) para compatibilidad
- * con subrutas de GitHub Pages (`https://<usuario>.github.io/<repo>/`) y servidor local.
+ * Rutas 100% relativas (`./data/...`) para GitHub Pages y servidor local.
  */
 
 export const DATA_PATHS = {
@@ -16,8 +15,7 @@ export const DATA_PATHS = {
 };
 
 /**
- * Servicios WMS oficiales del Institut Cartogràfic Valencià (ICV / visor.gva.es)
- * protegidos con circuit-breaker y fallback estático vectorial en `map_engine.js`.
+ * Servicios WMS oficiales del ICV (opcionales, con fallback automático local).
  */
 export const ICV_WMS_SERVICES = {
   mapaBase: {
@@ -25,198 +23,208 @@ export const ICV_WMS_SERVICES = {
     tileUrl:
       "https://terramapas.icv.gva.es/01_MapaBase/wms?service=WMS&request=GetMap&version=1.1.1&layers=MapaBase&styles=&format=image/png&transparent=false&srs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}",
   },
-  patricovaWms: {
-    label: "ICV PATRICOVA Oficial (WMS)",
-    tileUrl:
-      "https://carto.icv.gva.es/arcgis/services/tm_infraestructuras/ordenacion_territorial/MapServer/WmsServer?service=WMS&request=GetMap&version=1.1.1&layers=2&styles=&format=image/png&transparent=true&srs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}",
-  },
 };
 
 /**
- * Paletas científicamente validadas y seguras para daltonismo (cero escala semáforo rojo-verde).
+ * Paletas editoriales sobrias (claro, oscuro y variante segura para daltonismo).
+ * Sin tonos neón: escala secuencial papel-tinta / azul pizarra / ocre / burdeos.
  */
+export const THEMES = {
+  light: {
+    sea: "#e7eef2",
+    landBorder: "#b9b3a6",
+    focalBorder: "#1a1917",
+    secBorder: "#6b655c",
+    patricovaLine: "#5a7d9a",
+    stationStroke: "#ffffff",
+  },
+  dark: {
+    sea: "#0f1419",
+    landBorder: "#3a404a",
+    focalBorder: "#efece6",
+    secBorder: "#8c929c",
+    patricovaLine: "#7fa2bf",
+    stationStroke: "#14181d",
+  },
+};
+
 export const PALETTES = {
-  scientific: {
-    name: "Científica (YlGnBu / Viridis)",
-    choropleth: ["#10253f", "#1d4e78", "#2b83ba", "#66c2a5", "#fdae61", "#f46d43"],
-    patricova: {
-      "Nivel 1": "#08306b",
-      "Nivel 2": "#08519c",
-      "Nivel 3": "#2171b5",
-      "Nivel 4": "#4292c6",
-      "Nivel 5": "#6baed6",
-      "Nivel 6": "#9ecae1",
-      "Geomorfológica": "#6b7280",
+  editorial: {
+    name: "Editorial (pizarra y ocre)",
+    light: {
+      choropleth: ["#f2f0ea", "#d9e1e6", "#aec2d0", "#7195ad", "#3d6b8a", "#1f3a52"],
+      patricova: {
+        "Nivel 1": "#294b66",
+        "Nivel 2": "#3e6786",
+        "Nivel 3": "#5b84a1",
+        "Nivel 4": "#7fa3bc",
+        "Nivel 5": "#a5bfd1",
+        "Nivel 6": "#c8d7e2",
+        "Geomorfológica": "#9e988c",
+      },
+      dana2024: "#2b6c94",
+      danaAdam2026: "#b06818",
+      discordance: "#8c2638",
     },
-    dana2024: "#38bdf8",
-    danaAdam2026: "#f59e0b",
-    discordancia: "#e879f9",
+    dark: {
+      choropleth: ["#1e242b", "#2a3846", "#3a5368", "#51738f", "#7398b5", "#a8c6de"],
+      patricova: {
+        "Nivel 1": "#2e5473",
+        "Nivel 2": "#3f6d91",
+        "Nivel 3": "#5887aa",
+        "Nivel 4": "#74a1c1",
+        "Nivel 5": "#97bad2",
+        "Nivel 6": "#b9d1e1",
+        "Geomorfológica": "#6d7075",
+      },
+      dana2024: "#5ca0c9",
+      danaAdam2026: "#d99b4c",
+      discordance: "#d46a7a",
+    },
   },
   colorblind: {
-    name: "Daltonismo Alto Contraste (Cividis / Okabe-Ito)",
-    choropleth: ["#00204d", "#2c456e", "#57687c", "#848b78", "#b9ad5c", "#fde725"],
-    patricova: {
-      "Nivel 1": "#004c6d",
-      "Nivel 2": "#0072b2",
-      "Nivel 3": "#3d95c9",
-      "Nivel 4": "#56b4e9",
-      "Nivel 5": "#8bcdf2",
-      "Nivel 6": "#bce0f7",
-      "Geomorfológica": "#7f7f7f",
+    name: "Daltonismo (Cividis sobria)",
+    light: {
+      choropleth: ["#efece4", "#cbc9bf", "#9da4aa", "#6c7f92", "#3b5b78", "#0e3759"],
+      patricova: {
+        "Nivel 1": "#1b4965",
+        "Nivel 2": "#2c6384",
+        "Nivel 3": "#487fa1",
+        "Nivel 4": "#689cbc",
+        "Nivel 5": "#8db7d0",
+        "Nivel 6": "#b8d2e2",
+        "Geomorfológica": "#8c8c8c",
+      },
+      dana2024: "#3b7ea1",
+      danaAdam2026: "#cc8a00",
+      discordance: "#9b5079",
     },
-    dana2024: "#56b4e9",
-    danaAdam2026: "#e69f00",
-    discordancia: "#cc79a7",
+    dark: {
+      choropleth: ["#1d232b", "#394452", "#596573", "#7f8680", "#ada676", "#e0cf79"],
+      patricova: {
+        "Nivel 1": "#245270",
+        "Nivel 2": "#346c8f",
+        "Nivel 3": "#5086a9",
+        "Nivel 4": "#6ea0c0",
+        "Nivel 5": "#93b9d2",
+        "Nivel 6": "#bbd3e3",
+        "Geomorfológica": "#7a7d82",
+      },
+      dana2024: "#6baed6",
+      danaAdam2026: "#e6ab02",
+      discordance: "#c87ba5",
+    },
   },
 };
 
-/**
- * Catálogo de métricas representables en coropletas y en la escena 3D, con su rol y naturaleza.
- */
 export const METRICS_CATALOG = {
   indice_ivsi: {
-    label: "Índice IVSI de Vulnerabilidad Socioclimática (0–100)",
-    shortLabel: "IVSI (0–100)",
-    unit: "pts (0–100)",
-    role: "HECHO-DERIVADO",
-    nature: "ESTIMADO_PROXY",
+    shortLabel: "Índice IVSI (0–100 · proxy)",
+    unit: "pts",
     stops: [15, 30, 45, 60, 75, 90],
   },
   tasa_discordancia_cartografica_pct: {
-    label: "Tasa de Discordancia Cartográfica fuera de PATRICOVA (%)",
-    shortLabel: "Discordancia TDC (%)",
+    shortLabel: "Discordancia fuera de PATRICOVA (%)",
     unit: "%",
-    role: "HECHO-DERIVADO",
-    nature: "VERIFICADO",
     stops: [0, 10, 25, 45, 65, 85],
   },
   sup_dana_adam_2026_ha: {
-    label: "Huella Empírica DANA Adam Oct. 2026 (ha)",
-    shortLabel: "DANA Adam 2026 (ha)",
+    shortLabel: "Huella DANA Adam 2026 (ha)",
     unit: "ha",
-    role: "HECHO-DERIVADO",
-    nature: "VERIFICADO",
     stops: [0, 2, 10, 30, 80, 200],
   },
   sup_dana_2024_ha: {
-    label: "Huella Empírica DANA 29 Oct. 2024 (ha)",
-    shortLabel: "DANA 2024 (ha)",
+    shortLabel: "Huella DANA octubre 2024 (ha)",
     unit: "ha",
-    role: "HECHO-DERIVADO",
-    nature: "VERIFICADO",
     stops: [0, 15, 80, 250, 700, 1500],
   },
   renta_media_hogar_eur: {
-    label: "Renta Neta Media por Hogar — INE ADRH (€/año)",
-    shortLabel: "Renta Hogar (€)",
-    unit: "€/año",
-    role: "HECHO-BRUTO",
-    nature: "VERIFICADO",
+    shortLabel: "Renta media por hogar (ADRH €)",
+    unit: "€",
     stops: [22000, 26000, 30000, 35000, 42000, 52000],
   },
   pct_pob_65_mas: {
-    label: "Envejecimiento: Población ≥ 65 años (%)",
-    shortLabel: "Población ≥65 (%)",
+    shortLabel: "Población ≥ 65 años (%)",
     unit: "%",
-    role: "HECHO-BRUTO",
-    nature: "VERIFICADO",
     stops: [12, 18, 23, 28, 34, 42],
   },
 };
 
 /**
- * Capítulos del Scrollytelling Editorial (activo por defecto al cargar la web).
- * Cada capítulo sincroniza cámara MapLibre, escala territorial, métrica y capas temáticas.
+ * 6 capítulos integrados sobre el mapa full-screen.
+ * Textos breves, limpios y rigurosos.
  */
 export const STORY_CHAPTERS = [
   {
     id: "cap-1",
-    num: "01 / 06",
-    pill: "01 · Macro CV",
-    title: "Comunitat Valenciana: dos DANAs históricas en 24 meses",
-    badge: { text: "HECHO VERIFICADO · ICV + INE", cls: "badge-verified" },
-    body: "Entre octubre de 2024 y octubre de 2026, dos episodios convectivos extremos han sometido a prueba de estrés la cartografía preventiva del PATRICOVA en 542 municipios valencianos. Frente al visor plano heredado de PR1, este mapa articula intersecciones métricas reales en EPSG:25830.",
-    finding: "La DANA del 29/10/2024 anegó 42.550 ha en el eje Magro–Poyo–Albufera; dos años después, la DANA Adam (18–19/10/2026) golpeó de lleno el corredor litoral La Safor – La Marina Alta.",
-    limitation: "Escala municipal agregada en esta vista general; el análisis de vulnerabilidad fina requiere bajar a sección censal (CUSEC) en los capítulos siguientes.",
-    camera: { center: [-0.42, 39.32], zoom: 7.6, pitch: 0, bearing: 0 },
+    num: "Capítulo I",
+    title: "Dos DANAs en dos años sobre la Comunitat Valenciana",
+    body: "Entre octubre de 2024 y octubre de 2026, dos episodios extremos han puesto a prueba el plan oficial PATRICOVA en los 542 municipios valencianos.",
+    finding: "La DANA del 29/10/2024 anegó 42.550 ha en el eje Magro–Poyo–Albufera; dos años después, la DANA Adam (18–19/10/2026) golpeó La Safor y La Marina Alta.",
+    limit: "Vista municipal agregada. Al avanzar bajamos a sección censal (CUSEC).",
+    camera: { center: [-0.55, 39.28], zoom: 7.45, pitch: 0, bearing: 0 },
     scale: "municipios",
     metric: "sup_dana_2024_ha",
-    temporal: "dana2024",
-    layers: { patricova: false, dana2024: true, danaAdam2026: true, discordancia: false, estaciones: true },
+    layers: { patricova: false, dana2024: true, danaAdam2026: true, discordancia: false, estaciones: false },
   },
   {
     id: "cap-2",
-    num: "02 / 06",
-    pill: "02 · DANA 2024",
-    title: "Octubre 2024 en L'Horta Sud y Ribera: cuando el agua rebasa el mapa",
-    badge: { text: "AUDITORÍA P1 · EPSG:25830", cls: "badge-verified" },
-    body: "Con 771,8 mm en Turís (184,6 mm/1h) y 491,2 mm en Chiva, la avenida de la Rambla del Poyo y el Río Magro desbordó los cauces principales y ocupó llanuras urbanizadas que no figuraban dentro de la envolvente oficial de peligrosidad PATRICOVA.",
-    finding: "La capa magenta resalta la discordancia cartográfica real (Huella ICV 2702_DANA2024 \\ PATRICOVA), cuantificada en hectáreas exactas mediante overlay topológico.",
-    limitation: "PATRICOVA modela desbordamiento fluvial para periodos de retorno históricos (T=25/100/500), no la impermeabilización urbana reciente ni flujos laminares en viario.",
-    camera: { center: [-0.43, 39.34], zoom: 10.2, pitch: 28, bearing: -12 },
+    num: "Capítulo II",
+    title: "Octubre de 2024: cuando el agua rebasa el mapa",
+    body: "Con 771,8 mm en Turís y 491,2 mm en Chiva, el desbordamiento del Magro y la rambla del Poyo ocupó suelo urbano fuera de los límites previstos por PATRICOVA.",
+    finding: "Un 16,5 % de la huella oficial (7.031,9 ha, en burdeos) quedó fuera de la envolvente preventiva.",
+    limit: "PATRICOVA refleja periodos de retorno históricos, no la impermeabilización urbana reciente.",
+    camera: { center: [-0.52, 39.34], zoom: 10.0, pitch: 22, bearing: -8 },
     scale: "municipios",
     metric: "tasa_discordancia_cartografica_pct",
-    temporal: "dana2024",
     layers: { patricova: true, dana2024: true, danaAdam2026: false, discordancia: true, estaciones: true },
   },
   {
     id: "cap-3",
-    num: "03 / 06",
-    pill: "03 · DANA Adam",
-    title: "DANA Adam (18–19 oct. 2026): el anfiteatro Oliva–Pego–Els Poblets",
-    badge: { text: "FOCO LOCAL · LA SAFOR / MARINA ALTA", cls: "badge-verified" },
-    body: "En el corredor litoral donde se unen La Safor y La Marina Alta, el efecto barrera de las sierras de Mostalla, Segària y la Vall d'Ebo disparó lluvias de 640 mm en Oliva y 134 mm en 60 minutos en Pego, colapsando el Marjal de Pego-Oliva y desbordando el Río Girona sobre Els Poblets.",
-    finding: "La huella oficial ICV (2702_DANAAdam2026) concentra el 89% de su superficie en Oliva (823,1 ha), Els Poblets (67,5 ha) y Pego (23,3 ha), con calados verificados SGRT y confinamiento excepcional CECOPI.",
-    limitation: "Las cuencas cortas mediterráneas responden en menos de 90 minutos: la cartografía post-evento captura la lámina fluvial persistente pero puede omitir picos pluviales efímeros.",
-    camera: { center: [-0.06, 38.875], zoom: 11.4, pitch: 35, bearing: 10 },
+    num: "Capítulo III",
+    title: "DANA Adam (2026): Oliva, Pego y Els Poblets",
+    body: "Las sierras de Mostalla, Segària y la Vall d'Ebo frenaron el aire húmedo y dejaron 640 mm en Oliva y 134 mm en una hora en Pego, desbordando el río Girona en Els Poblets.",
+    finding: "La huella ICV suma 1.022,8 ha concentradas en Oliva (822,4 ha), Els Poblets (66,4 ha) y Pego (23,3 ha).",
+    limit: "La capa fluvial registra la lámina persistente, no anegamientos pluviales breves en casco urbano.",
+    camera: { center: [-0.11, 38.88], zoom: 11.2, pitch: 28, bearing: 6 },
     scale: "secciones",
     metric: "sup_dana_adam_2026_ha",
-    temporal: "adam2026",
     layers: { patricova: true, dana2024: false, danaAdam2026: true, discordancia: true, estaciones: true },
   },
   {
     id: "cap-4",
-    num: "04 / 06",
-    pill: "04 · Jávea y P2",
-    title: "Jávea/Xàbia y la asimetría bimodal entre renta y riesgo",
-    badge: { text: "HALLAZGO P2 · VERIFICADO + LÍMITE", cls: "badge-proxy" },
-    body: "Al bajar a sección censal (INE ADRH) se desmonta la idea de una relación lineal entre pobreza e inundación: en Pego y el casco bajo de Oliva el riesgo coincide con rentas más modestas, mientras en el litoral de Jávea (Gorgos y El Arenal) rentas medias-altas ocupan antiguos saladares y abanicos aluviales.",
-    finding: "Durante la DANA Adam, Jávea registró 429 mm en Balcón al Mar y >140 rescates; sin embargo, la huella fluvial WFS de ICV solo digitalizó el eje Girona–Oliva, revelando un segundo punto ciego en anegamiento pluvial urbano.",
-    limitation: "Sesgo MAUP a escala de sección censal y ausencia de cota de planta habitada (planta baja vs. pisos altos) en los microdatos abiertos del INE.",
-    camera: { center: [0.145, 38.788], zoom: 11.8, pitch: 32, bearing: -14 },
+    num: "Capítulo IV",
+    title: "Jávea y la brecha bimodal entre renta y riesgo",
+    body: "Al cruzar los datos de renta del INE (ADRH) con el riesgo aparece un patrón dual: rentas modestas en el interior inundable de Oliva y Pego, y rentas altas en el litoral de Jávea.",
+    finding: "Jávea registró 429 mm y más de 140 rescates en 2026, aunque su huella pluvial no figura en el WFS fluvial del ICV.",
+    limit: "Efecto MAUP: una sección censal mezcla plantas bajas vulnerables con bloques en altura.",
+    camera: { center: [0.11, 38.79], zoom: 11.5, pitch: 24, bearing: -10 },
     scale: "secciones",
     metric: "renta_media_hogar_eur",
-    temporal: "adam2026",
     layers: { patricova: true, dana2024: false, danaAdam2026: true, discordancia: false, estaciones: true },
   },
   {
     id: "cap-5",
-    num: "05 / 06",
-    pill: "05 · Islas IVSI",
-    title: "Islas de vulnerabilidad crítica (IVSI) para priorización 112 / ES-Alert",
-    badge: { text: "MODELO P3 · ESTIMADO PROXY", cls: "badge-proxy" },
-    body: "Un calado de 80 cm tiene consecuencias radicalmente distintas según quién viva detrás de la puerta. El Índice IVSI (0–100) combina exposición física verificada, inverso de renta ADRH, envejecimiento (≥65 años), hogares unipersonales y torrencialidad IDW.",
-    finding: "Las secciones con IVSI más alto del corredor señalan los barrios prioritarios para planes municipales de evacuación asistida, drenaje SUDS y avisos tempranos.",
-    limitation: "El IVSI es un indicador compuesto (ESTIMADO_PROXY) sensible a sus ponderaciones (35/25/25/15); cada componente bruto sigue accesible de forma desglosada en el inspector.",
-    camera: { center: [-0.02, 38.855], zoom: 11.0, pitch: 40, bearing: 6 },
+    num: "Capítulo V",
+    title: "Islas de vulnerabilidad socioclimática (IVSI)",
+    body: "Ochenta centímetros de agua pesan distinto según quién viva detrás de la puerta. El índice IVSI combina exposición física, renta, población mayor de 65 años y hogares unipersonales.",
+    finding: "Las secciones más críticas se sitúan en Oliva (4618104001) y Els Poblets (0390101001).",
+    limit: "IVSI es un índice sintético (proxy). El INE no publica en qué planta vive cada residente.",
+    camera: { center: [-0.07, 38.86], zoom: 10.9, pitch: 30, bearing: 4 },
     scale: "secciones",
     metric: "indice_ivsi",
-    temporal: "comparar",
     layers: { patricova: true, dana2024: false, danaAdam2026: true, discordancia: true, estaciones: false },
   },
   {
     id: "cap-6",
-    num: "06 / 06",
-    pill: "06 · Presión Otoño",
-    title: "El riesgo oculto del otoño mediterráneo y el salto al relieve 3D",
-    badge: { text: "HALLAZGO P4 · ESTIMADO PROXY", cls: "badge-proxy" },
-    body: "El padrón municipal del INE subestima la población real presente en Jávea, Els Poblets y la playa de Oliva durante septiembre y octubre, justo cuando la temperatura del Mediterráneo dispara la convección de las DANAs.",
-    finding: "La carga residencial potencial otoñal eleva notablemente las personas expuestas frente al padrón base. Desplázate a la Escena 3D inferior para explorar cómo las sierras de Segària, Vall d'Ebo y el Montgó actúan como embudo topográfico.",
-    limitation: "Sin registros públicos de telefonía móvil por antena, la estacionalidad se modela como multiplicador paramétrico litoral debidamente etiquetado como PROXY.",
-    camera: { center: [0.02, 38.845], zoom: 10.7, pitch: 48, bearing: 18 },
+    num: "Capítulo VI",
+    title: "La presión del otoño y el paso al relieve 3D",
+    body: "Las segundas residencias litorales elevan la población expuesta justo en septiembre y octubre, cuando el Mediterráneo cálido alimenta las DANAs.",
+    finding: "En los 4 municipios focales, el proxy otoñal pasa de 21.050 a 32.712 personas potenciales (+55,4 %).",
+    limit: "Estimación paramétrica; precisaría datos agregados de telefonía móvil para ocupación horaria exacta.",
+    camera: { center: [-0.03, 38.85], zoom: 10.5, pitch: 38, bearing: 12 },
     scale: "secciones",
     metric: "tasa_discordancia_cartografica_pct",
-    temporal: "comparar",
     layers: { patricova: true, dana2024: false, danaAdam2026: true, discordancia: true, estaciones: true },
   },
 ];

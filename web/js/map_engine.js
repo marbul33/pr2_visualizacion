@@ -1,14 +1,19 @@
 /**
- * Motor Cartográfico 2D/2.5D basado en MapLibre GL JS (vendorizado en ./vendor/maplibre/)
- * con estilo vectorial base 100% local/estático, capa WMS ICV opcional con circuit-breaker
- * automático y fallback Canvas2D si el navegador carece de WebGL.
+ * Motor Cartográfico MapLibre GL JS (vendorizado en ./vendor/maplibre/)
+ * con soporte de modo claro / oscuro, paleta editorial y daltonismo,
+ * capa WMS ICV opcional con circuit-breaker y fallback Canvas2D.
  */
 
-import { ICV_WMS_SERVICES, METRICS_CATALOG, PALETTES } from "./config.js";
+import { ICV_WMS_SERVICES, METRICS_CATALOG, PALETTES, THEMES } from "./config.js";
 
-function buildFillColorExpression(metricKey, paletteKey) {
+function activeColors(paletteKey, themeKey) {
+  const pal = PALETTES[paletteKey] || PALETTES.editorial;
+  return pal[themeKey] || pal.light;
+}
+
+function buildFillColorExpression(metricKey, paletteKey, themeKey) {
   const spec = METRICS_CATALOG[metricKey] || METRICS_CATALOG.indice_ivsi;
-  const colors = PALETTES[paletteKey].choropleth;
+  const colors = activeColors(paletteKey, themeKey).choropleth;
   const expr = ["interpolate", ["linear"], ["coalesce", ["to-number", ["get", metricKey]], 0]];
   spec.stops.forEach((stopVal, idx) => {
     expr.push(stopVal, colors[Math.min(idx, colors.length - 1)]);
@@ -16,8 +21,8 @@ function buildFillColorExpression(metricKey, paletteKey) {
   return expr;
 }
 
-function buildPatricovaColorExpression(paletteKey) {
-  const p = PALETTES[paletteKey].patricova;
+function buildPatricovaColorExpression(paletteKey, themeKey) {
+  const p = activeColors(paletteKey, themeKey).patricova;
   return [
     "match",
     ["get", "nivel_patricova"],
@@ -28,7 +33,7 @@ function buildPatricovaColorExpression(paletteKey) {
     "Nivel 5", p["Nivel 5"],
     "Nivel 6", p["Nivel 6"],
     "Geomorfológica", p["Geomorfológica"],
-    "#64748b",
+    "#8c8c8c",
   ];
 }
 
@@ -42,17 +47,17 @@ export class CartographicMapEngine {
     this.state = {
       scale: "municipios",
       metric: "sup_dana_2024_ha",
-      palette: "scientific",
-      temporal: "dana2024",
+      palette: "editorial",
+      theme: "light",
       wmsEnabled: false,
       layers: {
         patricova: false,
         dana2024: true,
         danaAdam2026: true,
         discordancia: false,
-        estaciones: true,
+        estaciones: false,
       },
-      overlayOpacity: 0.72,
+      overlayOpacity: 0.65,
     };
 
     this.map = null;
@@ -83,35 +88,34 @@ export class CartographicMapEngine {
           container: this.containerId,
           style: {
             version: 8,
-            name: "PR2 Editorial Local Vector Base",
+            name: "PR2 Atlas Editorial",
             sources: {},
             layers: [
               {
                 id: "bg-sea",
                 type: "background",
-                paint: { "background-color": "#081220" },
+                paint: { "background-color": THEMES[this.state.theme].sea },
               },
             ],
           },
-          center: [-0.42, 39.32],
-          zoom: 7.6,
+          center: [-0.55, 39.28],
+          zoom: 7.45,
           minZoom: 6.4,
           maxZoom: 15.5,
           pitch: 0,
           bearing: 0,
+          scrollZoom: false,
           attributionControl: false,
         });
 
-        this.map.addControl(new window.maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-        this.map.addControl(new window.maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
+        this.map.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
-        // Circuit-breaker silencioso ante caídas de WMS externo sin contaminar consola
         this.map.on("error", (ev) => {
           const srcId = ev && ev.sourceId ? String(ev.sourceId) : "";
           if (srcId.includes("icv-wms")) {
             this.wmsErrorCount += 1;
             if (this.wmsErrorCount >= 1) {
-              this.setWmsEnabled(false, "Fallback local activo: WMS ICV no responde o sin red.");
+              this.setWmsEnabled(false, "WMS ICV no disponible; base local activa.");
             }
           }
         });
@@ -119,7 +123,7 @@ export class CartographicMapEngine {
         this.map.on("load", () => {
           this._mountVectorLayers();
           this._bindInteractions();
-          this.onWmsStatus("Base vectorial local activa (0 dependencias externas). WMS ICV opcional.");
+          this.onWmsStatus("Base vectorial local activa.");
           resolve();
         });
       } catch {
@@ -131,6 +135,8 @@ export class CartographicMapEngine {
 
   _mountVectorLayers() {
     const m = this.map;
+    const t = THEMES[this.state.theme];
+    const c = activeColors(this.state.palette, this.state.theme);
 
     m.addSource("src-municipios", { type: "geojson", data: this.datasets.municipios });
     m.addSource("src-secciones", { type: "geojson", data: this.datasets.secciones });
@@ -138,14 +144,13 @@ export class CartographicMapEngine {
     m.addSource("src-eventos", { type: "geojson", data: this.datasets.eventos });
     m.addSource("src-estaciones", { type: "geojson", data: this.datasets.estaciones });
 
-    // 1. Coropleta municipal CV (542 municipios)
     m.addLayer({
       id: "lyr-mun-fill",
       type: "fill",
       source: "src-municipios",
       paint: {
-        "fill-color": buildFillColorExpression(this.state.metric, this.state.palette),
-        "fill-opacity": 0.84,
+        "fill-color": buildFillColorExpression(this.state.metric, this.state.palette, this.state.theme),
+        "fill-opacity": 0.92,
       },
     });
     m.addLayer({
@@ -153,20 +158,19 @@ export class CartographicMapEngine {
       type: "line",
       source: "src-municipios",
       paint: {
-        "line-color": ["case", ["==", ["get", "eje_focal"], true], "#38bdf8", "#1e324a"],
-        "line-width": ["case", ["==", ["get", "eje_focal"], true], 2.0, 0.55],
+        "line-color": ["case", ["==", ["get", "eje_focal"], true], t.focalBorder, t.landBorder],
+        "line-width": ["case", ["==", ["get", "eje_focal"], true], 1.6, 0.45],
       },
     });
 
-    // 2. Coropleta de Secciones Censales (136 CUSEC del corredor Safor-Marina Alta)
     m.addLayer({
       id: "lyr-sec-fill",
       type: "fill",
       source: "src-secciones",
       layout: { visibility: "none" },
       paint: {
-        "fill-color": buildFillColorExpression(this.state.metric, this.state.palette),
-        "fill-opacity": 0.88,
+        "fill-color": buildFillColorExpression(this.state.metric, this.state.palette, this.state.theme),
+        "fill-opacity": 0.92,
       },
     });
     m.addLayer({
@@ -175,20 +179,19 @@ export class CartographicMapEngine {
       source: "src-secciones",
       layout: { visibility: "none" },
       paint: {
-        "line-color": ["case", ["==", ["get", "eje_focal"], true], "#e2e8f0", "#475569"],
-        "line-width": ["case", ["==", ["get", "eje_focal"], true], 1.25, 0.6],
+        "line-color": ["case", ["==", ["get", "eje_focal"], true], t.focalBorder, t.secBorder],
+        "line-width": ["case", ["==", ["get", "eje_focal"], true], 1.0, 0.4],
       },
     });
 
-    // 3. PATRICOVA Oficial
     m.addLayer({
       id: "lyr-patricova-fill",
       type: "fill",
       source: "src-patricova",
       layout: { visibility: "none" },
       paint: {
-        "fill-color": buildPatricovaColorExpression(this.state.palette),
-        "fill-opacity": 0.42,
+        "fill-color": buildPatricovaColorExpression(this.state.palette, this.state.theme),
+        "fill-opacity": 0.36,
       },
     });
     m.addLayer({
@@ -197,39 +200,36 @@ export class CartographicMapEngine {
       source: "src-patricova",
       layout: { visibility: "none" },
       paint: {
-        "line-color": "#93c5fd",
-        "line-width": 0.8,
+        "line-color": t.patricovaLine,
+        "line-width": 0.65,
         "line-opacity": 0.55,
       },
     });
 
-    // 4. Huella Empírica DANA Oct 2024
     m.addLayer({
       id: "lyr-dana2024",
       type: "fill",
       source: "src-eventos",
       filter: ["==", ["get", "id_episodio"], "DANA_2024_OCT"],
       paint: {
-        "fill-color": PALETTES.scientific.dana2024,
+        "fill-color": c.dana2024,
         "fill-opacity": 0.56,
-        "fill-outline-color": "#bae6fd",
+        "fill-outline-color": c.dana2024,
       },
     });
 
-    // 5. Huella Empírica DANA Adam Oct 2026
     m.addLayer({
       id: "lyr-dana-adam-2026",
       type: "fill",
       source: "src-eventos",
       filter: ["==", ["get", "id_episodio"], "DANA_ADAM_2026_OCT"],
       paint: {
-        "fill-color": PALETTES.scientific.danaAdam2026,
+        "fill-color": c.danaAdam2026,
         "fill-opacity": 0.68,
-        "fill-outline-color": "#fef08a",
+        "fill-outline-color": c.danaAdam2026,
       },
     });
 
-    // 6. Discordancia Cartográfica (Huella observada \ PATRICOVA)
     m.addLayer({
       id: "lyr-discordancia",
       type: "fill",
@@ -237,36 +237,35 @@ export class CartographicMapEngine {
       filter: ["in", ["get", "id_episodio"], ["literal", ["DISCORDANCIA_2024", "DISCORDANCIA_ADAM_2026"]]],
       layout: { visibility: "none" },
       paint: {
-        "fill-color": PALETTES.scientific.discordancia,
-        "fill-opacity": 0.82,
-        "fill-outline-color": "#ffffff",
+        "fill-color": c.discordance,
+        "fill-opacity": 0.78,
+        "fill-outline-color": t.stationStroke,
       },
     });
 
-    // 7. Estaciones Pluviométricas verificadas y puntos de calado SGRT
     m.addLayer({
       id: "lyr-estaciones",
       type: "circle",
       source: "src-estaciones",
+      layout: { visibility: "none" },
       paint: {
-        "circle-radius": ["case", ["==", ["get", "tipo_punto"], "PLUVIOMETRO_VERIFICADO"], 6.5, 4.0],
+        "circle-radius": ["case", ["==", ["get", "tipo_punto"], "PLUVIOMETRO_VERIFICADO"], 5.5, 3.2],
         "circle-color": [
           "case",
           ["==", ["get", "id_episodio"], "DANA_ADAM_2026_OCT"],
-          "#fbbf24",
+          c.danaAdam2026,
           ["==", ["get", "id_episodio"], "DANA_2024_OCT"],
-          "#38bdf8",
-          "#cbd5e1",
+          c.dana2024,
+          "#8c8c8c",
         ],
-        "circle-stroke-color": "#04101a",
-        "circle-stroke-width": 1.6,
+        "circle-stroke-color": t.stationStroke,
+        "circle-stroke-width": 1.3,
       },
     });
   }
 
   _bindInteractions() {
-    const interactiveLayers = ["lyr-sec-fill", "lyr-mun-fill", "lyr-estaciones"];
-    interactiveLayers.forEach((lyrId) => {
+    ["lyr-sec-fill", "lyr-mun-fill", "lyr-estaciones"].forEach((lyrId) => {
       this.map.on("mouseenter", lyrId, () => {
         this.map.getCanvas().style.cursor = "pointer";
       });
@@ -275,70 +274,58 @@ export class CartographicMapEngine {
       });
       this.map.on("click", lyrId, (e) => {
         if (!e.features || !e.features.length) return;
-        const feat = e.features[0];
-        this.onSelectFeature(feat.properties, lyrId === "lyr-estaciones" ? "station" : "unit");
+        this.onSelectFeature(e.features[0].properties, lyrId === "lyr-estaciones" ? "station" : "unit");
       });
     });
   }
 
-  setWmsEnabled(enabled, customMessage = null) {
-    this.state.wmsEnabled = Boolean(enabled);
-    if (this.usingFallback2D || !this.map) {
-      this.onWmsStatus(customMessage || "Modo vectorial estático local (sin WMS externo).");
-      return;
-    }
-
-    const srcId = "icv-wms-source";
-    const lyrId = "icv-wms-layer";
-
-    if (!enabled) {
-      if (this.map.getLayer(lyrId)) this.map.removeLayer(lyrId);
-      if (this.map.getSource(srcId)) this.map.removeSource(srcId);
-      this.onWmsStatus(customMessage || "Base vectorial local activa (WMS ICV desactivado).");
-      return;
-    }
-
-    this.wmsErrorCount = 0;
-    if (!this.map.getSource(srcId)) {
-      this.map.addSource(srcId, {
-        type: "raster",
-        tiles: [ICV_WMS_SERVICES.mapaBase.tileUrl],
-        tileSize: 256,
-      });
-      this.map.addLayer(
-        {
-          id: lyrId,
-          type: "raster",
-          source: srcId,
-          paint: { "raster-opacity": 0.48 },
-        },
-        "lyr-mun-fill"
-      );
-    }
-    this.onWmsStatus("WMS ICV MapaBase conectado (fallback automático si falla).");
-  }
-
-  applyChapterState(chapter) {
-    this.setScale(chapter.scale);
-    this.setMetric(chapter.metric);
-    this.setLayerVisibility(chapter.layers);
-    this.flyTo(chapter.camera);
-  }
-
-  flyTo(camera) {
+  _reapplyColors() {
     if (this.usingFallback2D) {
       this._renderFallbackCanvas();
       return;
     }
-    if (!this.map) return;
-    this.map.flyTo({
-      center: camera.center,
-      zoom: camera.zoom,
-      pitch: camera.pitch ?? 0,
-      bearing: camera.bearing ?? 0,
-      duration: 1100,
-      essential: true,
-    });
+    if (!this.map || !this.map.getLayer("lyr-mun-fill")) return;
+    const t = THEMES[this.state.theme];
+    const c = activeColors(this.state.palette, this.state.theme);
+    const expr = buildFillColorExpression(this.state.metric, this.state.palette, this.state.theme);
+
+    this.map.setPaintProperty("bg-sea", "background-color", t.sea);
+    this.map.setPaintProperty("lyr-mun-fill", "fill-color", expr);
+    this.map.setPaintProperty("lyr-mun-line", "line-color", ["case", ["==", ["get", "eje_focal"], true], t.focalBorder, t.landBorder]);
+    this.map.setPaintProperty("lyr-sec-fill", "fill-color", expr);
+    this.map.setPaintProperty("lyr-sec-line", "line-color", ["case", ["==", ["get", "eje_focal"], true], t.focalBorder, t.secBorder]);
+    this.map.setPaintProperty("lyr-patricova-fill", "fill-color", buildPatricovaColorExpression(this.state.palette, this.state.theme));
+    this.map.setPaintProperty("lyr-patricova-line", "line-color", t.patricovaLine);
+    this.map.setPaintProperty("lyr-dana2024", "fill-color", c.dana2024);
+    this.map.setPaintProperty("lyr-dana2024", "fill-outline-color", c.dana2024);
+    this.map.setPaintProperty("lyr-dana-adam-2026", "fill-color", c.danaAdam2026);
+    this.map.setPaintProperty("lyr-dana-adam-2026", "fill-outline-color", c.danaAdam2026);
+    this.map.setPaintProperty("lyr-discordancia", "fill-color", c.discordance);
+    this.map.setPaintProperty("lyr-discordancia", "fill-outline-color", t.stationStroke);
+    this.map.setPaintProperty("lyr-estaciones", "circle-stroke-color", t.stationStroke);
+    this.map.setPaintProperty("lyr-estaciones", "circle-color", [
+      "case",
+      ["==", ["get", "id_episodio"], "DANA_ADAM_2026_OCT"],
+      c.danaAdam2026,
+      ["==", ["get", "id_episodio"], "DANA_2024_OCT"],
+      c.dana2024,
+      "#8c8c8c",
+    ]);
+  }
+
+  setTheme(themeKey) {
+    this.state.theme = themeKey === "dark" ? "dark" : "light";
+    this._reapplyColors();
+  }
+
+  setPalette(paletteKey) {
+    this.state.palette = paletteKey === "colorblind" ? "colorblind" : "editorial";
+    this._reapplyColors();
+  }
+
+  setMetric(metricKey) {
+    this.state.metric = metricKey;
+    this._reapplyColors();
   }
 
   setScale(scale) {
@@ -351,36 +338,7 @@ export class CartographicMapEngine {
     const showSec = scale === "secciones";
     this.map.setLayoutProperty("lyr-sec-fill", "visibility", showSec ? "visible" : "none");
     this.map.setLayoutProperty("lyr-sec-line", "visibility", showSec ? "visible" : "none");
-    this.map.setPaintProperty("lyr-mun-fill", "fill-opacity", showSec ? 0.25 : 0.84);
-  }
-
-  setMetric(metricKey) {
-    this.state.metric = metricKey;
-    if (this.usingFallback2D) {
-      this._renderFallbackCanvas();
-      return;
-    }
-    if (!this.map || !this.map.getLayer("lyr-mun-fill")) return;
-    const expr = buildFillColorExpression(metricKey, this.state.palette);
-    this.map.setPaintProperty("lyr-mun-fill", "fill-color", expr);
-    this.map.setPaintProperty("lyr-sec-fill", "fill-color", expr);
-  }
-
-  setPalette(paletteKey) {
-    this.state.palette = paletteKey;
-    if (this.usingFallback2D) {
-      this._renderFallbackCanvas();
-      return;
-    }
-    if (!this.map || !this.map.getLayer("lyr-mun-fill")) return;
-    const pal = PALETTES[paletteKey];
-    const expr = buildFillColorExpression(this.state.metric, paletteKey);
-    this.map.setPaintProperty("lyr-mun-fill", "fill-color", expr);
-    this.map.setPaintProperty("lyr-sec-fill", "fill-color", expr);
-    this.map.setPaintProperty("lyr-patricova-fill", "fill-color", buildPatricovaColorExpression(paletteKey));
-    this.map.setPaintProperty("lyr-dana2024", "fill-color", pal.dana2024);
-    this.map.setPaintProperty("lyr-dana-adam-2026", "fill-color", pal.danaAdam2026);
-    this.map.setPaintProperty("lyr-discordancia", "fill-color", pal.discordancia);
+    this.map.setPaintProperty("lyr-mun-fill", "fill-opacity", showSec ? 0.35 : 0.92);
   }
 
   setLayerVisibility(partialLayers) {
@@ -404,10 +362,61 @@ export class CartographicMapEngine {
     if (this.usingFallback2D || !this.map || !this.map.getLayer("lyr-dana2024")) return;
     this.map.setPaintProperty("lyr-dana2024", "fill-opacity", alpha * 0.85);
     this.map.setPaintProperty("lyr-dana-adam-2026", "fill-opacity", alpha);
-    this.map.setPaintProperty("lyr-discordancia", "fill-opacity", Math.min(0.95, alpha + 0.15));
+    this.map.setPaintProperty("lyr-discordancia", "fill-opacity", Math.min(0.92, alpha + 0.14));
   }
 
-  /* Fallback Canvas2D determinista si WebGL no está disponible en el entorno */
+  setWmsEnabled(enabled, customMessage = null) {
+    this.state.wmsEnabled = Boolean(enabled);
+    if (this.usingFallback2D || !this.map) {
+      this.onWmsStatus(customMessage || "Base vectorial local activa.");
+      return;
+    }
+    const srcId = "icv-wms-source";
+    const lyrId = "icv-wms-layer";
+    if (!enabled) {
+      if (this.map.getLayer(lyrId)) this.map.removeLayer(lyrId);
+      if (this.map.getSource(srcId)) this.map.removeSource(srcId);
+      this.onWmsStatus(customMessage || "Base vectorial local activa.");
+      return;
+    }
+    this.wmsErrorCount = 0;
+    if (!this.map.getSource(srcId)) {
+      this.map.addSource(srcId, {
+        type: "raster",
+        tiles: [ICV_WMS_SERVICES.mapaBase.tileUrl],
+        tileSize: 256,
+      });
+      this.map.addLayer(
+        { id: lyrId, type: "raster", source: srcId, paint: { "raster-opacity": 0.45 } },
+        "lyr-mun-fill"
+      );
+    }
+    this.onWmsStatus("WMS ICV conectado (con respaldo local).");
+  }
+
+  applyChapterState(chapter) {
+    this.setScale(chapter.scale);
+    this.setMetric(chapter.metric);
+    this.setLayerVisibility(chapter.layers);
+    this.flyTo(chapter.camera);
+  }
+
+  flyTo(camera) {
+    if (this.usingFallback2D) {
+      this._renderFallbackCanvas();
+      return;
+    }
+    if (!this.map) return;
+    this.map.flyTo({
+      center: camera.center,
+      zoom: camera.zoom,
+      pitch: camera.pitch ?? 0,
+      bearing: camera.bearing ?? 0,
+      duration: 1050,
+      essential: true,
+    });
+  }
+
   _initFallbackCanvas(container) {
     this.usingFallback2D = true;
     container.innerHTML = "";
@@ -416,7 +425,7 @@ export class CartographicMapEngine {
     canvas.style.height = "100%";
     container.appendChild(canvas);
     this._fbCanvas = canvas;
-    this.onWmsStatus("Motor vectorial Canvas2D local activo (fallback sin WebGL).");
+    this.onWmsStatus("Base vectorial Canvas2D local activa.");
     this._renderFallbackCanvas();
   }
 
@@ -427,23 +436,22 @@ export class CartographicMapEngine {
     canvas.width = Math.max(600, Math.floor(rect.width));
     canvas.height = Math.max(420, Math.floor(rect.height));
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#081220";
+    const t = THEMES[this.state.theme];
+    const pal = activeColors(this.state.palette, this.state.theme).choropleth;
+
+    ctx.fillStyle = t.sea;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const fc = this.state.scale === "secciones" ? this.datasets.secciones : this.datasets.municipios;
     const bbox = this.state.scale === "secciones" ? [-0.25, 38.71, 0.27, 38.98] : [-1.55, 37.84, 0.55, 40.82];
     const [x0, y0, x1, y1] = bbox;
     const pad = 28;
-    const sx = (canvas.width - pad * 2) / (x1 - x0);
-    const sy = (canvas.height - pad * 2) / (y1 - y0);
-    const s = Math.min(sx, sy);
+    const s = Math.min((canvas.width - pad * 2) / (x1 - x0), (canvas.height - pad * 2) / (y1 - y0));
     const ox = (canvas.width - (x1 - x0) * s) / 2;
     const oy = (canvas.height - (y1 - y0) * s) / 2;
     const proj = ([lon, lat]) => [ox + (lon - x0) * s, canvas.height - (oy + (lat - y0) * s)];
 
-    const pal = PALETTES[this.state.palette].choropleth;
     const stops = (METRICS_CATALOG[this.state.metric] || METRICS_CATALOG.indice_ivsi).stops;
-
     fc.features.forEach((f) => {
       const val = Number(f.properties[this.state.metric] || 0);
       let cIdx = 0;
@@ -451,8 +459,8 @@ export class CartographicMapEngine {
         if (val >= st) cIdx = i;
       });
       ctx.fillStyle = pal[Math.min(cIdx, pal.length - 1)];
-      ctx.strokeStyle = "#1e324a";
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = t.landBorder;
+      ctx.lineWidth = 0.6;
       const drawPoly = (rings) => {
         ctx.beginPath();
         rings.forEach((ring) => {

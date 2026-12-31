@@ -1,6 +1,6 @@
 /**
- * Controlador de Scrollytelling Editorial sincronizado con MapLibre GL JS (PR2).
- * Activo por defecto; soporta IntersectionObserver, clics directos y navegación por teclado.
+ * Controlador de Scrollytelling flotante integrado sobre el mapa full-screen.
+ * Sincroniza tarjetas limpias en Times New Roman con la cámara, escala y capas.
  */
 
 import { STORY_CHAPTERS } from "./config.js";
@@ -9,47 +9,41 @@ export class ScrollytellingController {
   constructor({ onActivateChapter }) {
     this.onActivateChapter = onActivateChapter;
     this.activeIndex = 0;
-    this.observer = null;
     this.stepElements = [];
-    this.pillElements = [];
+    this.dotElements = [];
   }
 
-  mount(stepsContainerId, pillsContainerId) {
+  mount(stepsContainerId, dotsContainerId) {
     const stepsEl = document.getElementById(stepsContainerId);
-    const pillsEl = document.getElementById(pillsContainerId);
-    if (!stepsEl || !pillsEl) return;
+    const dotsEl = document.getElementById(dotsContainerId);
+    if (!stepsEl) return;
 
     stepsEl.innerHTML = "";
-    pillsEl.innerHTML = "";
+    if (dotsEl) dotsEl.innerHTML = "";
 
     STORY_CHAPTERS.forEach((ch, idx) => {
-      // Pill rápida superior
-      const pill = document.createElement("button");
-      pill.type = "button";
-      pill.className = `chapter-pill${idx === 0 ? " is-active" : ""}`;
-      pill.textContent = ch.pill;
-      pill.setAttribute("aria-label", `Ir al capítulo ${idx + 1}: ${ch.title}`);
-      pill.addEventListener("click", () => {
-        this.activate(idx, true);
-      });
-      pillsEl.appendChild(pill);
-      this.pillElements.push(pill);
+      if (dotsEl) {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = `chapter-dot${idx === 0 ? " is-active" : ""}`;
+        dot.title = `${ch.num}: ${ch.title}`;
+        dot.setAttribute("aria-label", `Ir a ${ch.num}: ${ch.title}`);
+        dot.addEventListener("click", () => this.activate(idx, true));
+        dotsEl.appendChild(dot);
+        this.dotElements.push(dot);
+      }
 
-      // Tarjeta narrativa de capítulo
       const article = document.createElement("article");
       article.className = `story-step${idx === 0 ? " is-active" : ""}`;
       article.id = ch.id;
       article.tabIndex = 0;
       article.dataset.chapterIndex = String(idx);
       article.innerHTML = `
-        <div class="step-meta">
-          <span class="step-num">${ch.num}</span>
-          <span class="badge ${ch.badge.cls}">${ch.badge.text}</span>
-        </div>
+        <div class="step-kicker">${ch.num}</div>
         <h2>${ch.title}</h2>
         <p>${ch.body}</p>
-        <div class="step-finding"><strong>Hallazgo trazable:</strong> ${ch.finding}</div>
-        <div class="step-limit"><strong>Limitación explícita:</strong> ${ch.limitation}</div>
+        <div class="step-note"><strong>Dato clave:</strong> ${ch.finding}</div>
+        <div class="step-note" style="border-top:0;padding-top:4px;font-style:italic;">${ch.limit}</div>
       `;
       article.addEventListener("click", () => this.activate(idx, false));
       article.addEventListener("focus", () => this.activate(idx, false));
@@ -57,9 +51,8 @@ export class ScrollytellingController {
       this.stepElements.push(article);
     });
 
-    // IntersectionObserver para sincronización natural al hacer scroll
     if ("IntersectionObserver" in window) {
-      this.observer = new IntersectionObserver(
+      const observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
@@ -70,12 +63,11 @@ export class ScrollytellingController {
             }
           });
         },
-        { rootMargin: "-28% 0px -45% 0px", threshold: 0.15 }
+        { rootMargin: "-32% 0px -42% 0px", threshold: 0.1 }
       );
-      this.stepElements.forEach((el) => this.observer.observe(el));
+      this.stepElements.forEach((el) => observer.observe(el));
     }
 
-    // Navegación por teclado entre capítulos (Alt + Flecha Abajo / Arriba)
     window.addEventListener("keydown", (e) => {
       if (e.altKey && e.key === "ArrowDown") {
         e.preventDefault();
@@ -91,7 +83,7 @@ export class ScrollytellingController {
     if (index < 0 || index >= STORY_CHAPTERS.length) return;
     this.activeIndex = index;
     this.stepElements.forEach((el, i) => el.classList.toggle("is-active", i === index));
-    this.pillElements.forEach((el, i) => el.classList.toggle("is-active", i === index));
+    this.dotElements.forEach((el, i) => el.classList.toggle("is-active", i === index));
     if (scrollIntoView && this.stepElements[index]) {
       this.stepElements[index].scrollIntoView({ behavior: "smooth", block: "center" });
     }

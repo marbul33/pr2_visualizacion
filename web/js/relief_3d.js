@@ -1,22 +1,15 @@
 /**
- * Motor 3D Complementario de Relieve Topográfico + Prismas de Datos (PR2).
- *
- * Renderiza la malla real de elevación DEM (64x48 nodos, Terrarium/Copernicus DEM,
- * cota máx. 945 m) del anfiteatro La Safor – La Marina Alta (Oliva, Pego, Els Poblets,
- * Jávea/Xàbia, Segària, Vall d'Ebo y Montgó) superponiendo columnas 3D extruidas que
- * codifican la métrica seleccionada (`indice_ivsi`, `tasa_discordancia_cartografica_pct`
- * o `pob_expuesta_estimada_hab`).
- *
- * Controles accesibles: arrastre con ratón/táctil + teclado (Flechas rotar/inclinar, +/- zoom).
+ * Escena 3D de Relieve Topográfico (Terrarium / Copernicus DEM) + Columnas de Datos.
+ * Estética de atlas editorial adaptada automáticamente a modo Claro y modo Oscuro.
  */
 
 import { PALETTES } from "./config.js";
 
 const PRESETS_3D = {
-  anfiteatro: { yaw: -0.62, pitch: 0.54, zoom: 1.05, exag: 2.3, label: "Anfiteatro completo La Safor – Marina Alta" },
-  marjal: { yaw: -0.35, pitch: 0.62, zoom: 1.32, exag: 2.8, label: "Marjal Pego-Oliva y Sierra de Mostalla" },
-  girona: { yaw: -0.88, pitch: 0.58, zoom: 1.28, exag: 2.6, label: "Embudo del Río Girona → Els Poblets" },
-  montgo: { yaw: -1.18, pitch: 0.50, zoom: 1.25, exag: 2.2, label: "Macizo del Montgó (753 m) y Jávea/Xàbia" },
+  anfiteatro: { yaw: -0.62, pitch: 0.54, zoom: 1.05, exag: 2.2, label: "Anfiteatro La Safor – Marina Alta" },
+  marjal: { yaw: -0.35, pitch: 0.62, zoom: 1.32, exag: 2.7, label: "Marjal Pego-Oliva" },
+  girona: { yaw: -0.88, pitch: 0.58, zoom: 1.28, exag: 2.5, label: "Río Girona – Els Poblets" },
+  montgo: { yaw: -1.18, pitch: 0.50, zoom: 1.24, exag: 2.1, label: "Montgó – Jávea/Xàbia" },
 };
 
 const METRIC_MAX = {
@@ -39,7 +32,8 @@ export class Relief3DEngine {
       zoom: PRESETS_3D.anfiteatro.zoom,
       exag: PRESETS_3D.anfiteatro.exag,
       metric: "indice_ivsi",
-      palette: "scientific",
+      palette: "editorial",
+      theme: "light",
     };
 
     this.projectedColumns = [];
@@ -60,7 +54,7 @@ export class Relief3DEngine {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.width = Math.max(320, Math.floor(rect.width));
-    this.height = Math.max(460, Math.floor(rect.height));
+    this.height = Math.max(400, Math.floor(rect.height));
     this.canvas.width = Math.floor(this.width * dpr);
     this.canvas.height = Math.floor(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -73,7 +67,12 @@ export class Relief3DEngine {
   }
 
   setPalette(palette) {
-    this.state.palette = palette;
+    this.state.palette = palette === "colorblind" ? "colorblind" : "editorial";
+    this.render();
+  }
+
+  setTheme(theme) {
+    this.state.theme = theme === "dark" ? "dark" : "light";
     this.render();
   }
 
@@ -89,7 +88,7 @@ export class Relief3DEngine {
     this.state.zoom = p.zoom;
     this.state.exag = p.exag;
     this.render();
-    this.onAnnounce(`Escena 3D centrada en: ${p.label}.`);
+    this.onAnnounce(`Vista 3D: ${p.label}.`);
   }
 
   _bindEvents() {
@@ -168,9 +167,8 @@ export class Relief3DEngine {
   }
 
   _project(nxCoord, nyCoord, elevM) {
-    // Coordenadas normalizadas [-1, 1] x [-1, 1] con z proporcional a elevM
-    const x = nxCoord * 1.15;
-    const y = nyCoord * 0.85;
+    const x = nxCoord * 1.18;
+    const y = nyCoord * 0.86;
     const z = (elevM / 950.0) * 0.34 * this.state.exag;
 
     const cy = Math.cos(this.state.yaw);
@@ -184,39 +182,50 @@ export class Relief3DEngine {
     const pz = ry * sp + z * cp;
 
     const persp = 3.2 / (3.2 - pz * 0.55);
-    const scale = Math.min(this.width, this.height) * 0.42 * this.state.zoom * persp;
+    const scale = Math.min(this.width, this.height) * 0.44 * this.state.zoom * persp;
     return {
       sx: this.width * 0.5 + rx * scale,
-      sy: this.height * 0.56 - py * scale,
+      sy: this.height * 0.57 - py * scale,
       depth: pz,
     };
   }
 
   _terrainColor(elevM) {
-    if (elevM <= 0.5) return "#0c243d"; // Mediterráneo
-    if (elevM < 12) return "#1b3b4b";   // Marjal / Llanura litoral inundable
-    if (elevM < 65) return "#274c56";   // Piedemonte / Abanico aluvial
-    if (elevM < 220) return "#3d5a58";  // Laderas bajas
-    if (elevM < 480) return "#5b6d62";  // Sierras medias (Segària)
-    return "#8a8f84";                   // Cumbres (Montgó / Vall d'Ebo)
+    if (this.state.theme === "dark") {
+      if (elevM <= 0.5) return "#16202a";
+      if (elevM < 12) return "#242c34";
+      if (elevM < 65) return "#2f363d";
+      if (elevM < 220) return "#3d4246";
+      if (elevM < 480) return "#4f5354";
+      return "#6a6c68";
+    }
+    // Tema claro: tintas suaves de mapa físico impreso
+    if (elevM <= 0.5) return "#dce7ee";
+    if (elevM < 12) return "#ede9df";
+    if (elevM < 65) return "#e2dccd";
+    if (elevM < 220) return "#d3cab6";
+    if (elevM < 480) return "#c0b59e";
+    return "#a99c83";
   }
 
   _metricColor(val, maxVal) {
-    const pal = PALETTES[this.state.palette].choropleth;
+    const pal = (PALETTES[this.state.palette] || PALETTES.editorial)[this.state.theme].choropleth;
     const ratio = Math.max(0, Math.min(0.999, val / Math.max(maxVal, 1)));
-    return pal[Math.floor(ratio * pal.length)];
+    return pal[Math.min(pal.length - 1, Math.floor(ratio * pal.length))];
   }
 
   render() {
     const ctx = this.ctx;
     if (!ctx || !this.data) return;
 
+    const isDark = this.state.theme === "dark";
     ctx.clearRect(0, 0, this.width, this.height);
+    ctx.fillStyle = isDark ? "#191d22" : "#ffffff";
+    ctx.fillRect(0, 0, this.width, this.height);
 
     const { nx, ny, elevations_m: elevs, bbox, columns = [], landmarks = [] } = this.data;
     const [lonMin, latMin, lonMax, latMax] = bbox;
 
-    // 1. Preproyectar malla DEM (submuestreada paso 1 para nitidez fluida a 60fps)
     const pts = new Array(ny);
     for (let j = 0; j < ny; j++) {
       pts[j] = new Array(nx);
@@ -228,7 +237,6 @@ export class Relief3DEngine {
       }
     }
 
-    // 2. Construir quads del terreno ordenados por profundidad (Painter's Algorithm)
     const quads = [];
     for (let j = 0; j < ny - 1; j++) {
       for (let i = 0; i < nx - 1; i++) {
@@ -236,13 +244,16 @@ export class Relief3DEngine {
         const p10 = pts[j][i + 1];
         const p11 = pts[j + 1][i + 1];
         const p01 = pts[j + 1][i];
-        const avgDepth = (p00.depth + p10.depth + p11.depth + p01.depth) * 0.25;
-        const avgZ = (p00.z + p10.z + p11.z + p01.z) * 0.25;
-        quads.push({ p00, p10, p11, p01, avgDepth, avgZ });
+        quads.push({
+          p00, p10, p11, p01,
+          avgDepth: (p00.depth + p10.depth + p11.depth + p01.depth) * 0.25,
+          avgZ: (p00.z + p10.z + p11.z + p01.z) * 0.25,
+        });
       }
     }
     quads.sort((a, b) => a.avgDepth - b.avgDepth);
 
+    const meshLine = isDark ? "rgba(255,255,255,0.06)" : "rgba(60,55,45,0.10)";
     for (const q of quads) {
       ctx.beginPath();
       ctx.moveTo(q.p00.sx, q.p00.sy);
@@ -252,69 +263,68 @@ export class Relief3DEngine {
       ctx.closePath();
       ctx.fillStyle = this._terrainColor(q.avgZ);
       ctx.fill();
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-      ctx.lineWidth = 0.45;
+      ctx.strokeStyle = meshLine;
+      ctx.lineWidth = 0.4;
       ctx.stroke();
     }
 
-    // 3. Columnas 3D extruidas codificando la métrica seleccionada
     const metricKey = this.state.metric;
     const maxVal = METRIC_MAX[metricKey] || 100;
     const drawCols = columns.map((c) => {
       const nxc = ((c.lon - lonMin) / (lonMax - lonMin)) * 2 - 1;
       const nyc = ((c.lat - latMin) / (latMax - latMin)) * 2 - 1;
       const val = Number(c[metricKey] || 0);
-      const colHeightM = (val / maxVal) * 520.0;
+      const colHeightM = (val / maxVal) * 480.0;
       const base = this._project(nxc, nyc, c.altitud_m);
       const top = this._project(nxc, nyc, c.altitud_m + colHeightM);
       return { raw: c, val, base, top, depth: base.depth };
     });
     drawCols.sort((a, b) => a.depth - b.depth);
 
+    const strokeOutline = isDark ? "#191d22" : "#ffffff";
     this.projectedColumns = [];
     for (const item of drawCols) {
       const color = this._metricColor(item.val, maxVal);
       const isSelected = this.selectedId === item.raw.id_unidad;
-      const barW = item.raw.eje_focal ? 6.5 : 3.5;
+      const barW = item.raw.eje_focal ? 5.5 : 3.0;
 
       ctx.beginPath();
       ctx.moveTo(item.base.sx, item.base.sy);
       ctx.lineTo(item.top.sx, item.top.sy);
       ctx.strokeStyle = color;
-      ctx.lineWidth = isSelected ? barW + 3 : barW;
+      ctx.lineWidth = isSelected ? barW + 2.5 : barW;
       ctx.lineCap = "round";
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(item.top.sx, item.top.sy, isSelected ? 5.2 : 3.4, 0, Math.PI * 2);
-      ctx.fillStyle = isSelected ? "#ffffff" : color;
+      ctx.arc(item.top.sx, item.top.sy, isSelected ? 4.8 : 3.0, 0, Math.PI * 2);
+      ctx.fillStyle = isSelected ? (isDark ? "#efece6" : "#1a1917") : color;
       ctx.fill();
-      ctx.strokeStyle = "#04101a";
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = strokeOutline;
+      ctx.lineWidth = 1.1;
       ctx.stroke();
 
-      this.projectedColumns.push({
-        tx: item.top.sx,
-        ty: item.top.sy,
-        raw: item.raw,
-      });
+      this.projectedColumns.push({ tx: item.top.sx, ty: item.top.sy, raw: item.raw });
     }
 
-    // 4. Etiquetas orográficas y municipales de referencia
-    ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+    ctx.font = 'italic 12px "Times New Roman", Times, Georgia, serif';
     ctx.textAlign = "center";
+    const labelBg = isDark ? "rgba(25,29,34,0.85)" : "rgba(255,254,250,0.88)";
+    const labelInk = isDark ? "#efece6" : "#1a1917";
+    const labelRule = isDark ? "#4a515d" : "#bfb8aa";
+
     for (const lm of landmarks) {
       const nxc = ((lm.lon - lonMin) / (lonMax - lonMin)) * 2 - 1;
       const nyc = ((lm.lat - latMin) / (latMax - latMin)) * 2 - 1;
-      const p = this._project(nxc, nyc, lm.elev_m + 45);
-      const textW = ctx.measureText(lm.name).width + 10;
-      ctx.fillStyle = "rgba(8, 16, 28, 0.84)";
-      ctx.fillRect(p.sx - textW / 2, p.sy - 15, textW, 17);
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
-      ctx.lineWidth = 0.8;
-      ctx.strokeRect(p.sx - textW / 2, p.sy - 15, textW, 17);
-      ctx.fillStyle = "#f1f5f9";
-      ctx.fillText(lm.name, p.sx, p.sy - 3);
+      const p = this._project(nxc, nyc, lm.elev_m + 50);
+      const w = ctx.measureText(lm.name).width + 12;
+      ctx.fillStyle = labelBg;
+      ctx.fillRect(p.sx - w / 2, p.sy - 15, w, 18);
+      ctx.strokeStyle = labelRule;
+      ctx.lineWidth = 0.7;
+      ctx.strokeRect(p.sx - w / 2, p.sy - 15, w, 18);
+      ctx.fillStyle = labelInk;
+      ctx.fillText(lm.name, p.sx, p.sy - 2);
     }
   }
 }
