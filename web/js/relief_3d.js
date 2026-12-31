@@ -9,10 +9,10 @@
  */
 
 const PRESETS_3D = {
-  anfiteatro: { yaw: -0.58, pitch: 0.56, zoom: 1.0, exag: 2.3, label: "Vista general del anfiteatro" },
-  marjal: { yaw: -0.32, pitch: 0.64, zoom: 1.24, exag: 2.7, label: "Marjal Pego–Oliva" },
-  girona: { yaw: -0.82, pitch: 0.58, zoom: 1.22, exag: 2.6, label: "Río Girona y Els Poblets" },
-  montgo: { yaw: -1.12, pitch: 0.52, zoom: 1.2, exag: 2.3, label: "Montgó y Jávea/Xàbia" },
+  anfiteatro: { yaw: -0.28, pitch: 0.62, zoom: 1.02, exag: 2.4, label: "Vista general del anfiteatro" },
+  marjal: { yaw: -0.18, pitch: 0.68, zoom: 1.24, exag: 2.8, label: "Marjal Pego–Oliva" },
+  girona: { yaw: -0.62, pitch: 0.62, zoom: 1.22, exag: 2.6, label: "Río Girona y Els Poblets" },
+  montgo: { yaw: -0.95, pitch: 0.56, zoom: 1.20, exag: 2.3, label: "Montgó y Jávea/Xàbia" },
 };
 
 function bilinearSample(grid, nx, ny, u, v) {
@@ -271,26 +271,28 @@ export class Relief3DEngine {
   }
 
   _project(nxCoord, nyCoord, zMeters) {
+    // Sistema dextrógiro: +x Este (mar), +y Norte (Oliva), +z Altitud ARRIBA
     const x = nxCoord * 1.24;
     const y = nyCoord * 0.88;
-    const z = (zMeters / 950.0) * 0.34 * this.state.exag;
+    const z = (zMeters / 950.0) * 0.42 * this.state.exag;
 
     const cy = Math.cos(this.state.yaw);
     const sy = Math.sin(this.state.yaw);
     const rx = x * cy - y * sy;
     const ry = x * sy + y * cy;
 
+    // Elevación de cámara: pitch=0 vista horizontal (z arriba), pitch=pi/2 vista cenital (Norte arriba)
     const cp = Math.cos(this.state.pitch);
     const sp = Math.sin(this.state.pitch);
-    const py = ry * cp - z * sp;
-    const pz = ry * sp + z * cp;
+    const py = ry * sp + z * cp;       // Arriba en pantalla: montañas SIEMPRE hacia arriba
+    const depth = -ry * cp + z * sp;   // Mayor depth = más cerca de la cámara (se dibuja después)
 
-    const persp = 3.5 / (3.5 - pz * 0.5);
+    const persp = 3.8 / (3.8 - depth * 0.45);
     const scale = Math.min(this.width, this.height) * 0.43 * this.state.zoom * persp;
     return {
       sx: this.width * 0.5 + rx * scale,
-      sy: this.height * 0.56 - py * scale,
-      depth: pz,
+      sy: this.height * 0.58 - py * scale,
+      depth,
     };
   }
 
@@ -341,19 +343,19 @@ export class Relief3DEngine {
     const c2 = botPts[ny - 1][nx - 1];
     const c3 = botPts[ny - 1][0];
     ctx.save();
-    ctx.fillStyle = isDark ? "rgba(0,0,0,0.45)" : "rgba(42,38,30,0.16)";
-    ctx.filter = "blur(12px)";
+    ctx.fillStyle = isDark ? "rgba(0,0,0,0.45)" : "rgba(42,38,30,0.18)";
+    ctx.filter = "blur(10px)";
     ctx.beginPath();
-    ctx.moveTo(c0.sx, c0.sy + 14);
-    ctx.lineTo(c1.sx, c1.sy + 14);
-    ctx.lineTo(c2.sx, c2.sy + 14);
-    ctx.lineTo(c3.sx, c3.sy + 14);
+    ctx.moveTo(c0.sx, c0.sy + 10);
+    ctx.lineTo(c1.sx, c1.sy + 10);
+    ctx.lineTo(c2.sx, c2.sy + 10);
+    ctx.lineTo(c3.sx, c3.sy + 10);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
     // Dirección de la luz solar (sol dorado desde el NO / izquierda-arriba)
-    const lx = -0.62, ly = 0.44, lz = 0.65;
+    const lx = -0.64, ly = 0.42, lz = 0.64;
     const faces = [];
 
     // 1. Caras del terreno con sombreado Lambert real + color hipsométrico + agua DANA Adam
@@ -365,15 +367,15 @@ export class Relief3DEngine {
         const z01 = elevs[(j + 1) * nx + i];
         const avgZ = (z00 + z10 + z11 + z01) * 0.25;
 
-        // Normales a partir del gradiente del DEM
-        const dzdx = ((z10 - z00) + (z11 - z01)) * 0.032 * this.state.exag;
-        const dzdy = ((z01 - z00) + (z11 - z10)) * 0.032 * this.state.exag;
+        // Normales reales (+z arriba) a partir del gradiente del DEM
+        const dzdx = ((z10 - z00) + (z11 - z01)) * 0.036 * this.state.exag;
+        const dzdy = ((z01 - z00) + (z11 - z10)) * 0.036 * this.state.exag;
         let nxv = -dzdx, nyv = -dzdy, nzv = 1.0;
         const len = Math.hypot(nxv, nyv, nzv) || 1.0;
         nxv /= len; nyv /= len; nzv /= len;
 
         const diff = Math.max(0, nxv * lx + nyv * ly + nzv * lz);
-        const shade = avgZ <= 0.6 ? 0.92 + 0.08 * nzv : 0.46 + 0.64 * diff;
+        const shade = avgZ <= 0.6 ? 0.94 + 0.06 * nzv : 0.42 + 0.70 * diff;
 
         let [r, g, b] = hypsometricRGB(avgZ, isDark);
 
@@ -459,7 +461,7 @@ export class Relief3DEngine {
       const nxc = ((lm.lon - lonMin) / (lonMax - lonMin)) * 2 - 1;
       const nyc = ((lm.lat - latMin) / (latMax - latMin)) * 2 - 1;
       const base = this._project(nxc, nyc, lm.elev);
-      const top = this._project(nxc, nyc, lm.elev + (lm.peak ? 140 : 190));
+      const top = this._project(nxc, nyc, lm.elev + (lm.peak ? 160 : 220));
 
       ctx.beginPath();
       ctx.moveTo(base.sx, base.sy);

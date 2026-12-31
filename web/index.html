@@ -20,7 +20,19 @@
       <a class="nav-link hide-mobile" href="#sec-preguntas">Hallazgos</a>
       <a class="nav-link hide-mobile" href="#sec-tabla">Datos</a>
       <span class="nav-divider hide-mobile" aria-hidden="true"></span>
-      <button id="btn-theme" type="button" class="nav-btn" aria-pressed="false">Modo oscuro</button>
+      <button id="btn-theme" type="button" class="theme-switch" role="switch" aria-checked="false" aria-label="Cambiar entre modo claro y modo oscuro" title="Cambiar modo claro / oscuro">
+        <span class="theme-track" aria-hidden="true">
+          <span class="theme-thumb">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"></path>
+            </svg>
+          </span>
+        </span>
+      </button>
       <button id="btn-layers" type="button" class="nav-btn" aria-expanded="false" aria-controls="layers-drawer">Capas</button>
     </nav>
   </header>
@@ -240,7 +252,7 @@
   <footer class="site-footer" role="contentinfo">
     <div class="footer-inner">
       <span><strong>Marius Bulat Simon</strong> · PR2 Visualización de Datos · Licencia MIT / CC BY 4.0</span>
-      <span>Fuentes: ICV / IDEV · GVA Dades Obertes · INE ADRH · Terrarium DEM · CARTO Basemaps · AEMET / AVAMET</span>
+      <span>Fuentes: ICV / IDEV · GVA Dades Obertes · INE ADRH · Terrarium DEM · Esri World Gray Canvas · AEMET / AVAMET</span>
     </div>
   </footer>
 

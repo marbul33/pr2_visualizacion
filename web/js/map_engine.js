@@ -118,10 +118,10 @@ export class CartographicMapEngine {
         });
 
         this.map.on("load", () => {
-          this._mountBasemap(this.state.theme);
           this._mountVectorLayers();
+          this._mountBasemap(this.state.theme);
           this._bindInteractions();
-          this.onWmsStatus("Mapa base gris con ciudades activo.");
+          this.onWmsStatus("Esri World Gray Canvas con nombres de ciudades.");
           resolve();
         });
       } catch {
@@ -134,30 +134,52 @@ export class CartographicMapEngine {
   _mountBasemap(themeKey) {
     const m = this.map;
     if (!m) return;
-    if (m.getLayer("lyr-basemap")) m.removeLayer("lyr-basemap");
-    if (m.getSource("src-basemap")) m.removeSource("src-basemap");
+
+    ["lyr-basemap-labels", "lyr-basemap"].forEach((id) => {
+      if (m.getLayer(id)) m.removeLayer(id);
+    });
+    ["src-basemap-labels", "src-basemap"].forEach((id) => {
+      if (m.getSource(id)) m.removeSource(id);
+    });
 
     const bm = BASEMAPS[themeKey] || BASEMAPS.light;
     this.basemapFailed = false;
+
     m.addSource("src-basemap", {
       type: "raster",
-      tiles: bm.tiles,
+      tiles: bm.baseTiles,
       tileSize: 256,
-      maxzoom: 19,
+      maxzoom: 16,
+    });
+    m.addSource("src-basemap-labels", {
+      type: "raster",
+      tiles: bm.labelTiles,
+      tileSize: 256,
+      maxzoom: 16,
     });
 
-    const beforeLayer = m.getLayer("lyr-mun-fill") ? "lyr-mun-fill" : undefined;
+    // Base gris por debajo de las capas vectoriales
+    const beforeBase = m.getLayer("lyr-mun-fill") ? "lyr-mun-fill" : undefined;
     m.addLayer(
       {
         id: "lyr-basemap",
         type: "raster",
         source: "src-basemap",
-        paint: {
-          "raster-opacity": 1.0,
-          "raster-fade-duration": 200,
-        },
+        paint: { "raster-opacity": 1.0, "raster-fade-duration": 180 },
       },
-      beforeLayer
+      beforeBase
+    );
+
+    // Nombres de ciudades SIEMPRE visibles por encima de los polígonos y huellas
+    const beforeLabels = m.getLayer("lyr-estaciones") ? "lyr-estaciones" : undefined;
+    m.addLayer(
+      {
+        id: "lyr-basemap-labels",
+        type: "raster",
+        source: "src-basemap-labels",
+        paint: { "raster-opacity": 0.96, "raster-fade-duration": 180 },
+      },
+      beforeLabels
     );
   }
 

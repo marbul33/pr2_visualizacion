@@ -285,10 +285,12 @@ async function bootstrap() {
     setDrawerOpen(enable);
     if (mapEngine.map) setTimeout(() => mapEngine.map.resize(), 80);
     if (enable) {
-      mapEngine.setLayerVisibility({ patricova: true, dana2024: true, danaAdam2026: true, discordancia: true, estaciones: true });
+      mapEngine.setLayerVisibility({ patricova: false, dana2024: false, danaAdam2026: false, discordancia: false, estaciones: false });
+      mapEngine.setWmsEnabled(false);
+      document.getElementById("chk-wms-icv").checked = false;
       mapEngine.resetView(FREE_VIEW_CAMERA);
       syncControls();
-      announce("Vista libre activada. Panel de capas desplegado.");
+      announce("Vista libre activada. Todas las capas deseleccionadas y panel de capas desplegado.");
     } else {
       window.scrollTo({ top: savedScrollY, behavior: "auto" });
       toggleOverlayChrome();
@@ -303,13 +305,12 @@ async function bootstrap() {
     announce("Vista del mapa centrada a la posición original.");
   });
 
-  // Conmutador Modo Claro / Modo Oscuro (cambia UI, mapa base gris y relieve 3D!)
+  // Switch animado Sol / Luna (cambia UI, mapa base Esri gris claro/oscuro y maqueta 3D)
   const btnTheme = document.getElementById("btn-theme");
   btnTheme.addEventListener("click", () => {
     const isDark = document.body.classList.toggle("theme-dark");
     const themeKey = isDark ? "dark" : "light";
-    btnTheme.textContent = isDark ? "Modo claro" : "Modo oscuro";
-    btnTheme.setAttribute("aria-pressed", String(isDark));
+    btnTheme.setAttribute("aria-checked", String(isDark));
     mapEngine.setTheme(themeKey);
     relief3D.setTheme(themeKey);
     announce(isDark ? "Modo oscuro activado." : "Modo claro activado.");
