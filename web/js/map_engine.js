@@ -26,6 +26,61 @@ function buildPatricovaColorExpression(paletteKey) {
   ];
 }
 
+// Centroide de cada municipio (anillo exterior mayor) para etiquetas vectoriales SDF nítidas a cualquier DPI.
+function buildCityPointsGeoJson(municipiosGeojson) {
+  const ringArea = (ring) => {
+    let sum = 0;
+    for (let i = 0; i < ring.length - 1; i++) {
+      sum += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    }
+    return Math.abs(sum * 0.5);
+  };
+
+  const ringCentroid = (ring) => {
+    let sx = 0, sy = 0, area = 0;
+    for (let i = 0; i < ring.length - 1; i++) {
+      const [x0, y0] = ring[i];
+      const [x1, y1] = ring[i + 1];
+      const f = x0 * y1 - x1 * y0;
+      sx += (x0 + x1) * f;
+      sy += (y0 + y1) * f;
+      area += f;
+    }
+    if (Math.abs(area) < 1e-9) return ring[0] || [0, 0];
+    return [sx / (3 * area), sy / (3 * area)];
+  };
+
+  const features = [];
+  municipiosGeojson.features.forEach((f) => {
+    const g = f.geometry;
+    if (!g) return;
+    let bestRing = null;
+    let bestArea = -1;
+    const scan = (ring) => {
+      const a = ringArea(ring);
+      if (a > bestArea) {
+        bestArea = a;
+        bestRing = ring;
+      }
+    };
+    if (g.type === "Polygon" && g.coordinates[0]) scan(g.coordinates[0]);
+    else if (g.type === "MultiPolygon") g.coordinates.forEach((p) => p[0] && scan(p[0]));
+    if (!bestRing) return;
+
+    features.push({
+      type: "Feature",
+      properties: {
+        municipio: f.properties.municipio,
+        pob_total_hab: Number(f.properties.pob_total_hab || 0),
+        eje_focal: Boolean(f.properties.eje_focal),
+      },
+      geometry: { type: "Point", coordinates: ringCentroid(bestRing) },
+    });
+  });
+
+  return { type: "FeatureCollection", features };
+}
+
 // Extrae el contorno exterior vectorial de la CV con marching squares en Mercator (cero líneas internas, nítido a cualquier zoom).
 function buildCvOuterBorderGeoJson(municipiosGeojson) {
   const lonMin = -1.58, lonMax = 0.58;
@@ -187,6 +242,7 @@ export class CartographicMapEngine {
           style: {
             version: 8,
             name: "PR2 Esri World Gray Canvas",
+            glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
             sources: {},
             layers: [
               {
@@ -284,24 +340,78 @@ export class CartographicMapEngine {
         },
         "lyr-estaciones"
       );
-
-      m.addSource(`src-basemap-labels-${key}`, {
-        type: "raster",
-        tiles: bm.labelTiles,
-        tileSize: 256,
-        maxzoom: 16,
-      });
-      m.addLayer(
-        {
-          id: `lyr-basemap-labels-${key}`,
-          type: "raster",
-          source: `src-basemap-labels-${key}`,
-          layout: { visibility: vis },
-          paint: { "raster-opacity": 0.96, "raster-fade-duration": 0 },
-        },
-        "lyr-estaciones"
-      );
     });
+
+    // Etiquetas vectoriales HD (nativas WebGL SDF) por niveles de población con minzoom nativo.
+    const labelColor = this.state.theme === "dark" ? "#f4f1ea" : "#1a1917";
+    const haloColor = this.state.theme === "dark" ? "rgba(18, 22, 27, 0.92)" : "rgba(255, 255, 255, 0.94)";
+
+    m.addSource("src-city-labels", {
+      type: "geojson",
+      data: buildCityPointsGeoJson(this.datasets.municipios),
+    });
+
+    const addCityTier = (id, filter, minzoom, font, sizeExpr, haloWidth, sortKey) => {
+      m.addLayer({
+        id,
+        type: "symbol",
+        source: "src-city-labels",
+        minzoom,
+        filter,
+        layout: {
+          "text-field": ["get", "municipio"],
+          "text-font": [font],
+          "text-size": sizeExpr,
+          "symbol-sort-key": sortKey,
+          "text-padding": 4,
+          "text-max-width": 8,
+        },
+        paint: {
+          "text-color": labelColor,
+          "text-halo-color": haloColor,
+          "text-halo-width": haloWidth,
+          "text-halo-blur": 0.35,
+        },
+      });
+    };
+
+    const pobSort = ["-", 0, ["get", "pob_total_hab"]];
+    addCityTier(
+      "lyr-city-tier1",
+      ["all", ["!=", ["get", "eje_focal"], true], [">=", ["get", "pob_total_hab"], 45000]],
+      6,
+      "Noto Sans Regular",
+      ["interpolate", ["linear"], ["zoom"], 6.8, 11, 9.5, 12.5, 12, 14],
+      1.8,
+      pobSort
+    );
+    addCityTier(
+      "lyr-city-tier2",
+      ["all", ["!=", ["get", "eje_focal"], true], [">=", ["get", "pob_total_hab"], 15000], ["<", ["get", "pob_total_hab"], 45000]],
+      8.2,
+      "Noto Sans Regular",
+      ["interpolate", ["linear"], ["zoom"], 8.2, 10.5, 11, 12, 13, 13.5],
+      1.7,
+      pobSort
+    );
+    addCityTier(
+      "lyr-city-tier3",
+      ["all", ["!=", ["get", "eje_focal"], true], ["<", ["get", "pob_total_hab"], 15000]],
+      9.8,
+      "Noto Sans Regular",
+      ["interpolate", ["linear"], ["zoom"], 9.8, 10, 12, 11.5, 14, 13],
+      1.6,
+      pobSort
+    );
+    addCityTier(
+      "lyr-city-labels-focal",
+      ["==", ["get", "eje_focal"], true],
+      6,
+      "Noto Sans Bold",
+      ["interpolate", ["linear"], ["zoom"], 7, 11.5, 10, 13, 12.5, 15],
+      2.1,
+      -10000000
+    );
   }
 
   _syncThemeVisibility() {
@@ -309,11 +419,20 @@ export class CartographicMapEngine {
     const active = this.state.theme;
     ["light", "dark"].forEach((key) => {
       const vis = key === active ? "visible" : "none";
-      [`lyr-basemap-${key}`, `lyr-basemap-labels-${key}`, `lyr-cv-border-${key}`].forEach((id) => {
+      [`lyr-basemap-${key}`, `lyr-cv-border-${key}`].forEach((id) => {
         if (this.map.getLayer(id)) {
           this.map.setLayoutProperty(id, "visibility", vis);
         }
       });
+    });
+
+    const labelColor = active === "dark" ? "#f4f1ea" : "#1a1917";
+    const haloColor = active === "dark" ? "rgba(18, 22, 27, 0.92)" : "rgba(255, 255, 255, 0.94)";
+    ["lyr-city-tier1", "lyr-city-tier2", "lyr-city-tier3", "lyr-city-labels-focal"].forEach((id) => {
+      if (this.map.getLayer(id)) {
+        this.map.setPaintProperty(id, "text-color", labelColor);
+        this.map.setPaintProperty(id, "text-halo-color", haloColor);
+      }
     });
   }
 

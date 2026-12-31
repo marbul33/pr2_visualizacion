@@ -14,24 +14,18 @@ export const DATA_PATHS = {
   relieve3d: "./data/relieve_3d_malla.json",
 };
 
-// Esri exige orden /{z}/{y}/{x}; Reference se monta aparte para mantener etiquetas sobre los polígonos.
+// Esri World Gray Base (orden /{z}/{y}/{x}); las etiquetas de municipios se dibujan como texto vectorial SDF HD.
 export const BASEMAPS = {
   light: {
     name: "Esri World Light Gray Canvas",
     baseTiles: [
       "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
     ],
-    labelTiles: [
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-    ],
   },
   dark: {
     name: "Esri World Dark Gray Canvas",
     baseTiles: [
       "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    ],
-    labelTiles: [
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
     ],
   },
 };
