@@ -18,6 +18,7 @@
   --rule-strong: #9c9588;
 
   --accent: #1f3a52;
+  --patricova: #247a5b;
   --dana-2024: #256d9c;
   --dana-adam: #c26d15;
   --discordance: #961e36;
@@ -42,6 +43,7 @@ body.theme-dark {
   --rule-strong: #5c6472;
 
   --accent: #90b4d4;
+  --patricova: #4db890;
   --dana-2024: #52a2d6;
   --dana-adam: #e3a148;
   --discordance: #e06279;
@@ -50,15 +52,22 @@ body.theme-dark {
 }
 
 body.palette-cb {
+  --patricova: #009e73;
   --dana-2024: #0072b2;
   --dana-adam: #d68f00;
   --discordance: #994f88;
 }
 
 body.theme-dark.palette-cb {
+  --patricova: #2ec49a;
   --dana-2024: #56b4e9;
   --dana-adam: #f0b429;
   --discordance: #d682be;
+}
+
+/* Capas solo accesible dentro de Vista libre */
+body:not(.free-view) #btn-layers {
+  display: none;
 }
 
 *,

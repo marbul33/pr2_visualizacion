@@ -65,7 +65,7 @@ export const THEMES = {
     focalBorder: "#1a1917",
     focalTint: "#1f3a52",
     secBorder: "#7a746a",
-    patricovaLine: "#476f91",
+    patricovaLine: "#114d38",
     stationStroke: "#ffffff",
   },
   dark: {
@@ -75,7 +75,7 @@ export const THEMES = {
     focalBorder: "#efece6",
     focalTint: "#7fa2bf",
     secBorder: "#7f8691",
-    patricovaLine: "#6c98bc",
+    patricovaLine: "#5ec9a2",
     stationStroke: "#14181d",
   },
 };
@@ -83,13 +83,13 @@ export const THEMES = {
 export const PALETTES = {
   editorial: {
     patricova: {
-      "Nivel 1": "#1d4668",
-      "Nivel 2": "#2d5f85",
-      "Nivel 3": "#487ca1",
-      "Nivel 4": "#6c99b8",
-      "Nivel 5": "#95b7ce",
-      "Nivel 6": "#c0d4e2",
-      "Geomorfológica": "#8c877c",
+      "Nivel 1": "#0f4d37",
+      "Nivel 2": "#1a684c",
+      "Nivel 3": "#24805f",
+      "Nivel 4": "#3d9c79",
+      "Nivel 5": "#68b89a",
+      "Nivel 6": "#9cd2bc",
+      "Geomorfológica": "#5f7a6d",
     },
     light: {
       dana2024: "#256d9c",
@@ -104,13 +104,13 @@ export const PALETTES = {
   },
   colorblind: {
     patricova: {
-      "Nivel 1": "#184260",
-      "Nivel 2": "#285d80",
-      "Nivel 3": "#457da0",
-      "Nivel 4": "#689cbc",
-      "Nivel 5": "#8db7d0",
-      "Nivel 6": "#b8d2e2",
-      "Geomorfológica": "#7f7f7f",
+      "Nivel 1": "#005a42",
+      "Nivel 2": "#007556",
+      "Nivel 3": "#00916b",
+      "Nivel 4": "#22ab86",
+      "Nivel 5": "#56c2a5",
+      "Nivel 6": "#92dac6",
+      "Geomorfológica": "#5e7a70",
     },
     light: {
       dana2024: "#0072b2",

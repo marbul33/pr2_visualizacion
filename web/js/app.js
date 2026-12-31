@@ -53,7 +53,7 @@ function renderLegend(layers) {
   if (layers.dana2024) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-2024);"></span>Huella DANA 2024</div>`);
   if (layers.danaAdam2026) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-adam);"></span>Huella DANA Adam 2026</div>`);
   if (layers.discordancia) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--discordance);"></span>Fuera de PATRICOVA</div>`);
-  if (layers.patricova) items.push(`<div class="legend-item"><span class="swatch" style="background:#5b84a1;"></span>PATRICOVA oficial</div>`);
+  if (layers.patricova) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--patricova);"></span>PATRICOVA oficial</div>`);
   if (layers.estaciones) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-adam);border-radius:50%;"></span>Estaciones y calados</div>`);
   box.innerHTML = items.length ? items.join("") : `<div class="legend-item">Sin capas superpuestas</div>`;
 }

@@ -355,7 +355,7 @@ export class CartographicMapEngine {
       layout: { visibility: "none" },
       paint: {
         "fill-color": buildPatricovaColorExpression(this.state.palette),
-        "fill-opacity": 0.36,
+        "fill-opacity": 0.48,
       },
     });
     m.addLayer({
@@ -365,8 +365,8 @@ export class CartographicMapEngine {
       layout: { visibility: "none" },
       paint: {
         "line-color": t.patricovaLine,
-        "line-width": 0.7,
-        "line-opacity": 0.55,
+        "line-width": 1.0,
+        "line-opacity": 0.72,
       },
     });
 
