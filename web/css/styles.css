@@ -644,6 +644,43 @@ body.free-view .site-footer {
   display: none;
 }
 
+.fab-forest {
+  background: var(--patricova);
+  border-color: var(--patricova);
+  color: #ffffff;
+}
+
+.fab-forest:hover {
+  background: #1b5f46;
+  border-color: #1b5f46;
+}
+
+body.theme-dark .fab-forest {
+  color: #0e1612;
+}
+
+body.theme-dark .fab-forest:hover {
+  background: #63c7a2;
+  border-color: #63c7a2;
+}
+
+body.free-view #btn-toggle-texts {
+  display: none;
+}
+
+.story-overlay {
+  transition: opacity 0.22s ease;
+}
+
+body.hide-story-texts .story-overlay {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.hide-story-texts .story-overlay * {
+  pointer-events: none !important;
+}
+
 /* ==========================================================================
    PANEL DE CAPAS (desplegado automáticamente en Vista libre)
    ========================================================================== */

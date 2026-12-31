@@ -391,10 +391,21 @@ async function bootstrap() {
 
   const btnModeStory = document.getElementById("btn-mode-story");
   const btnModeFree = document.getElementById("btn-mode-free");
+  const btnToggleTexts = document.getElementById("btn-toggle-texts");
   const btnClearFilters = document.getElementById("btn-clear-filters");
+
+  const setTextsHidden = (hidden) => {
+    document.body.classList.toggle("hide-story-texts", hidden);
+    btnToggleTexts.textContent = hidden ? "Mostrar textos" : "Ocultar textos";
+    btnToggleTexts.setAttribute("aria-pressed", String(hidden));
+  };
+  btnToggleTexts.addEventListener("click", () => {
+    setTextsHidden(!document.body.classList.contains("hide-story-texts"));
+  });
 
   const setFreeView = (enable, resetToStoryStart = true) => {
     scrolly.suspendFor(500);
+    setTextsHidden(false);
     document.body.classList.toggle("free-view", enable);
     mapEngine.setFreeView(enable);
     btnModeStory.classList.toggle("is-active", !enable);
