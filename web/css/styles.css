@@ -257,12 +257,12 @@ body.free-view .cover-screen {
   left: 0;
   right: 0;
   z-index: 400;
-  height: 48px;
-  padding: 0 22px;
+  height: 58px;
+  padding: 0 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   background: var(--bg-topbar);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--rule);
@@ -276,7 +276,7 @@ body.free-view .cover-screen {
 }
 
 .topbar-title {
-  font-size: 1rem;
+  font-size: 1.08rem;
   font-weight: 700;
   color: var(--ink);
   text-decoration: none;
@@ -288,7 +288,7 @@ body.free-view .cover-screen {
 .topbar-nav {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 22px;
   flex-shrink: 0;
 }
 
@@ -296,12 +296,14 @@ body.free-view .cover-screen {
 .nav-btn {
   background: transparent;
   border: 0;
-  padding: 4px 2px;
+  padding: 6px 4px;
   color: var(--ink-2);
-  font-size: 0.9rem;
+  font-size: 1rem;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  border-bottom: 1px solid transparent;
+  border-bottom: 1.5px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .nav-link:hover,
@@ -318,7 +320,7 @@ body.free-view .cover-screen {
 
 .nav-divider {
   width: 1px;
-  height: 16px;
+  height: 20px;
   background: var(--rule);
 }
 
@@ -335,8 +337,8 @@ body.free-view .cover-screen {
 .theme-track {
   position: relative;
   display: inline-block;
-  width: 48px;
-  height: 24px;
+  width: 54px;
+  height: 28px;
   border-radius: 999px;
   background: var(--bg-subtle);
   border: 1px solid var(--rule-strong);
@@ -345,10 +347,10 @@ body.free-view .cover-screen {
 
 .theme-thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--bg-paper);
   color: #b06818;
@@ -380,7 +382,7 @@ body.theme-dark .theme-track {
 }
 
 body.theme-dark .theme-thumb {
-  transform: translateX(24px);
+  transform: translateX(26px);
   background: #121519;
   color: #e8cfa0;
 }
@@ -551,7 +553,7 @@ body.free-view .site-footer {
 
 .floating-map-actions {
   position: fixed;
-  top: 60px;
+  top: 72px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 360;
@@ -634,7 +636,7 @@ body.free-view .site-footer {
    ========================================================================== */
 .layers-drawer {
   position: fixed;
-  top: 62px;
+  top: 72px;
   right: 22px;
   z-index: 350;
   width: 276px;
