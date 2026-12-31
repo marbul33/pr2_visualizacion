@@ -362,11 +362,21 @@ async function bootstrap() {
   const legendEl = document.getElementById("map-legend");
   const dotsEl = document.getElementById("chapter-dots");
   const floatingActions = document.getElementById("floating-map-actions");
+  let lastPastCover = null;
+  let lastInStory = null;
+  let scrollRaf = false;
+
   const toggleOverlayChrome = () => {
     if (mapEngine.state.freeView) {
-      topbar.classList.remove("is-hidden");
-      legendEl.classList.remove("is-hidden");
-      floatingActions.classList.remove("is-hidden");
+      if (lastPastCover !== true) {
+        topbar.classList.remove("is-hidden");
+        lastPastCover = true;
+      }
+      if (lastInStory !== true) {
+        legendEl.classList.remove("is-hidden");
+        floatingActions.classList.remove("is-hidden");
+        lastInStory = true;
+      }
       return;
     }
     const coverBottom = coverScreen ? coverScreen.getBoundingClientRect().bottom : 0;
@@ -375,12 +385,29 @@ async function bootstrap() {
     // Se oculta antes de que asome la sección de la maqueta 3D.
     const inStory = pastCover && rect.bottom > window.innerHeight * 0.88;
 
-    topbar.classList.toggle("is-hidden", !pastCover);
-    legendEl.classList.toggle("is-hidden", !inStory);
-    floatingActions.classList.toggle("is-hidden", !inStory);
-    if (dotsEl) dotsEl.classList.toggle("is-hidden", !inStory);
+    if (pastCover !== lastPastCover) {
+      topbar.classList.toggle("is-hidden", !pastCover);
+      lastPastCover = pastCover;
+    }
+    if (inStory !== lastInStory) {
+      legendEl.classList.toggle("is-hidden", !inStory);
+      floatingActions.classList.toggle("is-hidden", !inStory);
+      if (dotsEl) dotsEl.classList.toggle("is-hidden", !inStory);
+      lastInStory = inStory;
+    }
   };
-  window.addEventListener("scroll", toggleOverlayChrome, { passive: true });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (scrollRaf) return;
+      scrollRaf = true;
+      requestAnimationFrame(() => {
+        scrollRaf = false;
+        toggleOverlayChrome();
+      });
+    },
+    { passive: true }
+  );
   toggleOverlayChrome();
 
   // Drawer "Capas"
@@ -584,34 +611,38 @@ async function bootstrap() {
   const gazetteer = buildGazetteer(municipios);
   const searchInput = document.getElementById("gazetteer-input");
   const searchList = document.getElementById("gazetteer-results");
+  let searchTimer;
   searchInput.addEventListener("input", () => {
-    const q = searchInput.value.trim().toLowerCase();
-    if (q.length < 2) {
-      searchList.classList.remove("open");
-      return;
-    }
-    const hits = gazetteer.filter((g) => g.label.toLowerCase().includes(q)).slice(0, 7);
-    if (!hits.length) {
-      searchList.classList.remove("open");
-      return;
-    }
-    searchList.innerHTML = "";
-    hits.forEach((hit) => {
-      const li = document.createElement("li");
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = hit.label;
-      btn.addEventListener("click", () => {
-        mapEngine.setScale(hit.scale);
-        mapEngine.flyTo({ center: hit.center, zoom: hit.zoom, pitch: 0, bearing: 0 });
-        syncControls();
-        searchInput.value = hit.label;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (q.length < 2) {
         searchList.classList.remove("open");
+        return;
+      }
+      const hits = gazetteer.filter((g) => g.label.toLowerCase().includes(q)).slice(0, 7);
+      if (!hits.length) {
+        searchList.classList.remove("open");
+        return;
+      }
+      searchList.innerHTML = "";
+      hits.forEach((hit) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = hit.label;
+        btn.addEventListener("click", () => {
+          mapEngine.setScale(hit.scale);
+          mapEngine.flyTo({ center: hit.center, zoom: hit.zoom, pitch: 0, bearing: 0 });
+          syncControls();
+          searchInput.value = hit.label;
+          searchList.classList.remove("open");
+        });
+        li.appendChild(btn);
+        searchList.appendChild(li);
       });
-      li.appendChild(btn);
-      searchList.appendChild(li);
-    });
-    searchList.classList.add("open");
+      searchList.classList.add("open");
+    }, 110);
   });
 
   document.addEventListener("keydown", (e) => {
@@ -626,8 +657,12 @@ async function bootstrap() {
   // Filtros tabla
   const tblFilter = document.getElementById("table-search-input");
   const tblFocalOnly = document.getElementById("table-focal-only");
+  let tblTimer;
   const updateTable = () => renderAccessibleTable(secciones, tblFilter.value, tblFocalOnly.checked);
-  tblFilter.addEventListener("input", updateTable);
+  tblFilter.addEventListener("input", () => {
+    clearTimeout(tblTimer);
+    tblTimer = setTimeout(updateTable, 120);
+  });
   tblFocalOnly.addEventListener("change", updateTable);
 }
 

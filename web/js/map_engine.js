@@ -259,6 +259,10 @@ export class CartographicMapEngine {
           pitch: HOME_CAMERA.pitch,
           bearing: HOME_CAMERA.bearing,
           scrollZoom: false,
+          antialias: false,
+          fadeDuration: 120,
+          maxTileCacheSize: 48,
+          refreshExpiredTiles: false,
           attributionControl: false,
         });
 
@@ -611,6 +615,7 @@ export class CartographicMapEngine {
   }
 
   setScale(scale) {
+    if (this.state.scale === scale && !this.usingFallback2D) return;
     this.state.scale = scale;
     if (this.usingFallback2D) {
       this._renderFallbackCanvas();
@@ -672,19 +677,23 @@ export class CartographicMapEngine {
   }
 
   setLayerVisibility(partialLayers) {
-    this.state.layers = { ...this.state.layers, ...partialLayers };
+    const prev = this.state.layers;
+    this.state.layers = { ...prev, ...partialLayers };
     if (this.usingFallback2D) {
       this._renderFallbackCanvas();
       return;
     }
     if (!this.map || !this.map.getLayer("lyr-patricova-fill")) return;
-    const vis = (flag) => (flag ? "visible" : "none");
-    this.map.setLayoutProperty("lyr-patricova-fill", "visibility", vis(this.state.layers.patricova));
-    this.map.setLayoutProperty("lyr-patricova-line", "visibility", vis(this.state.layers.patricova));
-    this.map.setLayoutProperty("lyr-dana2024", "visibility", vis(this.state.layers.dana2024));
-    this.map.setLayoutProperty("lyr-dana-adam-2026", "visibility", vis(this.state.layers.danaAdam2026));
-    this.map.setLayoutProperty("lyr-discordancia", "visibility", vis(this.state.layers.discordancia));
-    this.map.setLayoutProperty("lyr-estaciones", "visibility", vis(this.state.layers.estaciones));
+    const setVis = (layerId, key) => {
+      if (this.state.layers[key] === prev[key] && !this._forceLayerSync) return;
+      this.map.setLayoutProperty(layerId, "visibility", this.state.layers[key] ? "visible" : "none");
+    };
+    setVis("lyr-patricova-fill", "patricova");
+    setVis("lyr-patricova-line", "patricova");
+    setVis("lyr-dana2024", "dana2024");
+    setVis("lyr-dana-adam-2026", "danaAdam2026");
+    setVis("lyr-discordancia", "discordancia");
+    setVis("lyr-estaciones", "estaciones");
   }
 
   setOverlayOpacity(alpha) {
