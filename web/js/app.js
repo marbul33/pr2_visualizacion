@@ -403,6 +403,20 @@ async function bootstrap() {
     setTextsHidden(!document.body.classList.contains("hide-story-texts"));
   });
 
+  document.getElementById("btn-restart-story").addEventListener("click", () => {
+    setTextsHidden(false);
+    scrolly.suspendFor(450);
+    scrolly.activeIndex = 0;
+    scrolly.stepElements.forEach((el, i) => el.classList.toggle("is-active", i === 0));
+    scrolly.dotElements.forEach((el, i) => el.classList.toggle("is-active", i === 0));
+    mapEngine.setScale(STORY_CHAPTERS[0].scale);
+    mapEngine.setLayerVisibility(STORY_CHAPTERS[0].layers);
+    mapEngine.resetView(HOME_CAMERA, true);
+    syncControls();
+    storyBand.scrollIntoView({ behavior: "instant", block: "start" });
+    announce("Relato reiniciado al capítulo I.");
+  });
+
   const setFreeView = (enable, resetToStoryStart = true) => {
     scrolly.suspendFor(500);
     setTextsHidden(false);

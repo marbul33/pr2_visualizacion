@@ -30,17 +30,6 @@ export class ScrollytellingController {
     stepsEl.innerHTML = "";
     if (dotsEl) dotsEl.innerHTML = "";
 
-    if (dotsEl) {
-      const restartDot = document.createElement("button");
-      restartDot.type = "button";
-      restartDot.className = "chapter-restart-dot";
-      restartDot.title = "Reiniciar relato (volver al capítulo I)";
-      restartDot.setAttribute("aria-label", "Reiniciar relato desde el capítulo 1");
-      restartDot.textContent = "↺";
-      restartDot.addEventListener("click", () => this.restart());
-      dotsEl.appendChild(restartDot);
-    }
-
     STORY_CHAPTERS.forEach((ch, idx) => {
       if (dotsEl) {
         const dot = document.createElement("button");
