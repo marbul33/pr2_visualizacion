@@ -184,7 +184,16 @@ function buildGazetteer(municipios) {
   return items;
 }
 
+// Sin caché de posición ni de filtros al recargar (F5 siempre arranca en la portada y relato limpio)
+if ("scrollRestoration" in history) {
+  history.scrollRestoration = "manual";
+}
+window.addEventListener("beforeunload", () => {
+  window.scrollTo(0, 0);
+});
+
 async function bootstrap() {
+  window.scrollTo(0, 0);
   const [manifest, findings, municipios, secciones, patricova, eventos, estaciones, relieve3d] = await Promise.all([
     fetchJson(DATA_PATHS.manifest),
     fetchJson(DATA_PATHS.findings),
@@ -241,19 +250,34 @@ async function bootstrap() {
   mapEngine.applyChapterState(STORY_CHAPTERS[0]);
   syncControls();
 
-  // Visibilidad del HUD al bajar a las secciones de papel (3D / Hallazgos / Datos)
+  // Botón de la portada para iniciar suavemente el relato
+  const coverScreen = document.getElementById("cover-screen");
+  const topbar = document.getElementById("topbar");
+  const btnStartStory = document.getElementById("btn-start-story");
+  if (btnStartStory) {
+    btnStartStory.addEventListener("click", () => {
+      storyBand.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  // Visibilidad del HUD (oculto en la portada limpia y en secciones inferiores de papel)
   const storyBand = document.getElementById("story-band");
   const legendEl = document.getElementById("map-legend");
   const dotsEl = document.getElementById("chapter-dots");
   const floatingActions = document.getElementById("floating-map-actions");
   const toggleOverlayChrome = () => {
     if (mapEngine.state.freeView) {
+      topbar.classList.remove("is-hidden");
       legendEl.classList.remove("is-hidden");
       floatingActions.classList.remove("is-hidden");
       return;
     }
+    const coverBottom = coverScreen ? coverScreen.getBoundingClientRect().bottom : 0;
+    const pastCover = coverBottom <= 140;
     const rect = storyBand.getBoundingClientRect();
-    const inStory = rect.bottom > 180;
+    const inStory = pastCover && rect.bottom > 180;
+
+    topbar.classList.toggle("is-hidden", !pastCover);
     legendEl.classList.toggle("is-hidden", !inStory);
     floatingActions.classList.toggle("is-hidden", !inStory);
     if (dotsEl) dotsEl.classList.toggle("is-hidden", !inStory);
@@ -273,13 +297,24 @@ async function bootstrap() {
   btnLayers.addEventListener("click", () => setDrawerOpen(drawer.hidden));
   closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
 
+  // Limpia filtros/controles del drawer y ficha contextual
+  const resetFilterInputs = () => {
+    document.getElementById("chk-wms-icv").checked = false;
+    document.getElementById("chk-palette-cb").checked = false;
+    document.body.classList.remove("palette-cb");
+    mapEngine.setPalette("editorial");
+    document.getElementById("opacity-slider").value = "0.65";
+    document.getElementById("gazetteer-input").value = "";
+    document.getElementById("gazetteer-results").classList.remove("open");
+    document.getElementById("map-inspector").hidden = true;
+    document.querySelectorAll("[data-temporal]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  };
+
   // Botón flotante prominente "Vista libre" + 3er botón "Limpiar filtros" (solo en Vista libre)
   const btnFreeView = document.getElementById("btn-free-view");
   const btnClearFilters = document.getElementById("btn-clear-filters");
-  let savedScrollY = 0;
 
-  const setFreeView = (enable, restoreScroll = true) => {
-    if (enable) savedScrollY = window.scrollY;
+  const setFreeView = (enable, resetToStoryStart = true) => {
     document.body.classList.toggle("free-view", enable);
     mapEngine.setFreeView(enable);
     btnFreeView.textContent = enable ? "Volver al relato" : "Vista libre";
@@ -289,14 +324,21 @@ async function bootstrap() {
     if (mapEngine.map) setTimeout(() => mapEngine.map.resize(), 80);
     if (enable) {
       mapEngine.clearAllLayers();
-      document.getElementById("chk-wms-icv").checked = false;
+      resetFilterInputs();
       mapEngine.resetView(FREE_VIEW_CAMERA);
       syncControls();
       announce("Vista libre activada. Todas las capas deseleccionadas y panel de capas desplegado.");
     } else {
-      if (restoreScroll) window.scrollTo({ top: savedScrollY, behavior: "auto" });
+      resetFilterInputs();
+      if (resetToStoryStart) {
+        // Siempre que se vuelve de Vista libre a Relato: reiniciar al Capítulo I y vista principal
+        scrolly.activate(0, false);
+        mapEngine.resetView(HOME_CAMERA);
+        syncControls();
+        storyBand.scrollIntoView({ behavior: "auto", block: "start" });
+      }
       toggleOverlayChrome();
-      announce("Relato guiado restaurado.");
+      announce("Relato reiniciado al capítulo I.");
     }
   };
   btnFreeView.addEventListener("click", () => setFreeView(!mapEngine.state.freeView));
@@ -312,7 +354,7 @@ async function bootstrap() {
       setFreeView(false, false);
       requestAnimationFrame(() => {
         if (targetId === "#story-band") {
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          storyBand.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
           targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -323,15 +365,7 @@ async function bootstrap() {
   // 3er botón solo visible en Vista libre: "Limpiar filtros" (deja el mapa totalmente desnudo)
   btnClearFilters.addEventListener("click", () => {
     mapEngine.clearAllLayers();
-    document.getElementById("chk-wms-icv").checked = false;
-    document.getElementById("chk-palette-cb").checked = false;
-    document.body.classList.remove("palette-cb");
-    mapEngine.setPalette("editorial");
-    document.getElementById("opacity-slider").value = "0.65";
-    document.getElementById("gazetteer-input").value = "";
-    document.getElementById("gazetteer-results").classList.remove("open");
-    document.getElementById("map-inspector").hidden = true;
-    document.querySelectorAll("[data-temporal]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    resetFilterInputs();
     syncControls();
     announce("Filtros limpiados. Mapa base desnudo.");
   });

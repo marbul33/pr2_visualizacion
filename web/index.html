@@ -12,8 +12,8 @@
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
   <div id="a11y-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Barra superior limpia -->
-  <header class="topbar" role="banner">
+  <!-- Barra superior limpia (aparece suavemente al salir de la portada) -->
+  <header id="topbar" class="topbar is-hidden" role="banner">
     <a href="#story-band" class="topbar-title">Riesgo y vulnerabilidad · Comunitat Valenciana</a>
     <nav class="topbar-nav" aria-label="Navegación principal">
       <a class="nav-link hide-mobile" href="#sec-relieve-3d">Relieve 3D</a>
@@ -38,11 +38,34 @@
   </header>
 
   <!-- Botones flotantes bien visibles sobre el mapa -->
-  <div id="floating-map-actions" class="floating-map-actions" role="group" aria-label="Acciones rápidas del mapa">
+  <div id="floating-map-actions" class="floating-map-actions is-hidden" role="group" aria-label="Acciones rápidas del mapa">
     <button id="btn-free-view" type="button" class="fab-btn is-primary" aria-pressed="false">Vista libre</button>
     <button id="btn-reset-view" type="button" class="fab-btn" title="Volver a la vista centrada original (norte arriba, sin inclinación)">Centrar vista</button>
     <button id="btn-clear-filters" type="button" class="fab-btn" title="Desactivar todas las capas y dejar el mapa limpio" hidden>Limpiar filtros</button>
   </div>
+
+  <!-- Portada editorial limpia al entrar (F5 siempre arranca aquí) -->
+  <section id="cover-screen" class="cover-screen" aria-label="Portada del proyecto">
+    <div class="cover-inner">
+      <p class="cover-course">UOC · Visualización de datos</p>
+      <div class="cover-rule" aria-hidden="true"></div>
+      <h1 class="cover-title">Cartografía del riesgo frente a la vulnerabilidad real</h1>
+      <p class="cover-subtitle">
+        PATRICOVA, DANA de octubre de 2024 y DANA Adam (2026) en la Comunitat Valenciana
+        y el eje Oliva, Pego, Els Poblets y Jávea/Xàbia
+      </p>
+      <p class="cover-author">Marius Bulat Simon</p>
+      <button id="btn-start-story" type="button" class="cover-scroll-btn" aria-label="Iniciar visualización y bajar al relato">
+        <span class="cover-scroll-label">Desliza o pulsa para comenzar</span>
+        <span class="cover-chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v15"></path>
+            <path d="M6 13l6 6 6-6"></path>
+          </svg>
+        </span>
+      </button>
+    </div>
+  </section>
 
   <main id="main-content">
     <!-- BANDA 1: MAPA FULL-SCREEN CON SCROLLYTELLING INTEGRADO -->

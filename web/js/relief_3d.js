@@ -9,7 +9,8 @@
  * - Doble clic o tecla R para centrar la maqueta.
  */
 
-const DEFAULT_VIEW = { yaw: -0.26, pitch: 0.60, zoom: 1.04, exag: 2.35 };
+// Girado 180° respecto a la vista anterior (-0.26 + Math.PI) para ver las laderas desde el lado correcto
+const DEFAULT_VIEW = { yaw: Math.PI - 0.26, pitch: 0.60, zoom: 1.04, exag: 2.35 };
 
 function cubicHermite(p0, p1, p2, p3, t) {
   const a = -0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3;
@@ -422,8 +423,8 @@ export class Relief3DEngine {
     ctx.fill();
     ctx.restore();
 
-    // 3. Rasterizar superficie de alta resolución con luz solar NO + ambiente + inundación real
-    const lx = -0.60, ly = 0.44, lz = 0.66;
+    // 3. Rasterizar superficie de alta resolución con luz solar cálida orientada a la vista girada 180°
+    const lx = 0.56, ly = -0.44, lz = 0.70;
     const exagScale = 0.045 * this.state.exag;
 
     for (let j = 0; j < ny - 1; j++) {
