@@ -37,11 +37,15 @@
     </nav>
   </header>
 
-  <!-- Botones flotantes bien visibles sobre el mapa -->
   <div id="floating-map-actions" class="floating-map-actions is-hidden" role="group" aria-label="Acciones rápidas del mapa">
-    <button id="btn-free-view" type="button" class="fab-btn is-primary" aria-pressed="false">Vista libre</button>
-    <button id="btn-reset-view" type="button" class="fab-btn" title="Volver a la vista centrada original (norte arriba, sin inclinación)">Centrar vista</button>
-    <button id="btn-clear-filters" type="button" class="fab-btn" title="Desactivar todas las capas y dejar el mapa limpio" hidden>Limpiar filtros</button>
+    <div class="mode-switch-pill" role="tablist" aria-label="Modo de visualización">
+      <button id="btn-mode-story" type="button" class="mode-pill-btn is-active" role="tab" aria-selected="true">Vista relato</button>
+      <button id="btn-mode-free" type="button" class="mode-pill-btn" role="tab" aria-selected="false">Vista libre</button>
+    </div>
+    <div class="floating-sub-actions">
+      <button id="btn-reset-view" type="button" class="fab-sub-btn" title="Volver a la vista centrada original (norte arriba, sin inclinación)">Centrar vista</button>
+      <button id="btn-clear-filters" type="button" class="fab-sub-btn" title="Desactivar todas las capas y dejar el mapa limpio" hidden>Limpiar filtros</button>
+    </div>
   </div>
 
   <!-- Portada editorial limpia al entrar (F5 siempre arranca aquí) -->

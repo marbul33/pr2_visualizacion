@@ -26,15 +26,15 @@ function buildPatricovaColorExpression(paletteKey) {
   ];
 }
 
-// Proyección Mercator para alinear píxel a píxel el contorno exterior con MapLibre (EPSG:3857).
-function buildCvOuterBorderDataUrl(municipiosGeojson, colorHex = "#1a1917") {
+// Extrae el contorno exterior vectorial de la CV con marching squares en Mercator (cero líneas internas, nítido a cualquier zoom).
+function buildCvOuterBorderGeoJson(municipiosGeojson) {
   const lonMin = -1.58, lonMax = 0.58;
   const latMin = 37.80, latMax = 40.84;
   const mercY = (lat) => Math.asinh(Math.tan((lat * Math.PI) / 180));
   const myMin = mercY(latMin);
   const myMax = mercY(latMax);
 
-  const w = 1200;
+  const w = 720;
   const h = Math.round(w * ((myMax - myMin) / (((lonMax - lonMin) * Math.PI) / 180)));
 
   const maskCanvas = document.createElement("canvas");
@@ -64,7 +64,7 @@ function buildCvOuterBorderDataUrl(municipiosGeojson, colorHex = "#1a1917") {
     else if (f.geometry.type === "MultiPolygon") f.geometry.coordinates.forEach(drawRings);
   });
 
-  // Cerrar rendijas microscópicas entre municipios (1 px de expansión interior)
+  // Cierra micro-rendijas entre municipios antes de extraer el perímetro.
   const srcData = mctx.getImageData(0, 0, w, h).data;
   const inside = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) inside[i] = srcData[i * 4 + 3] > 60 ? 1 : 0;
@@ -80,53 +80,56 @@ function buildCvOuterBorderDataUrl(municipiosGeojson, colorHex = "#1a1917") {
     }
   }
 
-  // Parsear color HEX del borde
-  const cleanHex = colorHex.replace("#", "");
-  const br = parseInt(cleanHex.slice(0, 2), 16);
-  const bg = parseInt(cleanHex.slice(2, 4), 16);
-  const bb = parseInt(cleanHex.slice(4, 6), 16);
+  const toLonLat = (gx, gy) => [
+    lonMin + (gx / w) * (lonMax - lonMin),
+    (Math.atan(Math.sinh(myMax - (gy / h) * (myMax - myMin))) * 180) / Math.PI,
+  ];
 
-  const outCanvas = document.createElement("canvas");
-  outCanvas.width = w;
-  outCanvas.height = h;
-  const octx = outCanvas.getContext("2d");
-  const outImg = octx.createImageData(w, h);
-  const od = outImg.data;
+  const lines = [];
+  for (let y = 0; y < h - 1; y++) {
+    const row = y * w;
+    for (let x = 0; x < w - 1; x++) {
+      const tl = solid[row + x];
+      const tr = solid[row + x + 1];
+      const br = solid[row + w + x + 1];
+      const bl = solid[row + w + x];
+      const code = (tl << 3) | (tr << 2) | (br << 1) | bl;
+      if (code === 0 || code === 15) continue;
 
-  // Borde grueso limpio (radio 3 px) solo en el perímetro exterior de la CV
-  const rad = 3;
-  for (let y = rad; y < h - rad; y++) {
-    for (let x = rad; x < w - rad; x++) {
-      const idx = y * w + x;
-      if (!solid[idx]) continue;
-      let isEdge = false;
-      for (let dy = -rad; dy <= rad && !isEdge; dy++) {
-        const row = (y + dy) * w;
-        for (let dx = -rad; dx <= rad; dx++) {
-          if (dx * dx + dy * dy <= rad * rad + 1 && !solid[row + x + dx]) {
-            isEdge = true;
-            break;
-          }
-        }
-      }
-      if (isEdge) {
-        const p4 = idx * 4;
-        od[p4] = br;
-        od[p4 + 1] = bg;
-        od[p4 + 2] = bb;
-        od[p4 + 3] = 240;
+      const T = [x + 0.5, y];
+      const R = [x + 1, y + 0.5];
+      const B = [x + 0.5, y + 1];
+      const L = [x, y + 0.5];
+
+      const pushSeg = (a, b) => lines.push([toLonLat(a[0], a[1]), toLonLat(b[0], b[1])]);
+
+      switch (code) {
+        case 1: pushSeg(L, B); break;
+        case 2: pushSeg(B, R); break;
+        case 3: pushSeg(L, R); break;
+        case 4: pushSeg(T, R); break;
+        case 5: pushSeg(L, T); pushSeg(B, R); break;
+        case 6: pushSeg(T, B); break;
+        case 7: pushSeg(L, T); break;
+        case 8: pushSeg(L, T); break;
+        case 9: pushSeg(T, B); break;
+        case 10: pushSeg(T, R); pushSeg(L, B); break;
+        case 11: pushSeg(T, R); break;
+        case 12: pushSeg(L, R); break;
+        case 13: pushSeg(B, R); break;
+        case 14: pushSeg(L, B); break;
       }
     }
   }
-  octx.putImageData(outImg, 0, 0);
 
   return {
-    url: outCanvas.toDataURL("image/png"),
-    coordinates: [
-      [lonMin, latMax],
-      [lonMax, latMax],
-      [lonMax, latMin],
-      [lonMin, latMin],
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: { nombre: "Comunitat Valenciana" },
+        geometry: { type: "MultiLineString", coordinates: lines },
+      },
     ],
   };
 }
@@ -241,10 +244,9 @@ export class CartographicMapEngine {
     const m = this.map;
     if (!m) return;
 
-    const hasVectorBorder = Boolean(this.datasets.cvBorder);
-    if (hasVectorBorder) {
-      m.addSource("src-cv-border-vec", { type: "geojson", data: this.datasets.cvBorder });
-    }
+    // Usa contorno oficial disuelto si existe; si no, extrae contorno vectorial continuo con marching squares.
+    const borderGeoJson = this.datasets.cvBorder || buildCvOuterBorderGeoJson(this.datasets.municipios);
+    m.addSource("src-cv-border-vec", { type: "geojson", data: borderGeoJson });
 
     ["light", "dark"].forEach((key) => {
       const bm = BASEMAPS[key];
@@ -268,43 +270,21 @@ export class CartographicMapEngine {
         "lyr-mun-fill"
       );
 
-      // Mismo enfoque que leaflet::addPolygons(valencia, weight=3, fillOpacity=0): nitidez infinita a cualquier zoom.
-      if (hasVectorBorder) {
-        m.addLayer(
-          {
-            id: `lyr-cv-border-${key}`,
-            type: "line",
-            source: "src-cv-border-vec",
-            layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
-            paint: {
-              "line-color": borderColor,
-              "line-width": 2.8,
-              "line-opacity": 1.0,
-            },
+      // Siempre visible y nítido a cualquier nivel de zoom (6..16), igual que addPolygons(valencia, weight=3).
+      m.addLayer(
+        {
+          id: `lyr-cv-border-${key}`,
+          type: "line",
+          source: "src-cv-border-vec",
+          layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": borderColor,
+            "line-width": 2.8,
+            "line-opacity": 1.0,
           },
-          "lyr-estaciones"
-        );
-      } else {
-        const imgInfo = buildCvOuterBorderDataUrl(this.datasets.municipios, borderColor);
-        m.addSource(`src-cv-border-${key}`, {
-          type: "image",
-          url: imgInfo.url,
-          coordinates: imgInfo.coordinates,
-        });
-        m.addLayer(
-          {
-            id: `lyr-cv-border-${key}`,
-            type: "raster",
-            source: `src-cv-border-${key}`,
-            layout: { visibility: vis },
-            paint: {
-              "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.96, 8.2, 0.92, 9.4, 0.0],
-              "raster-resampling": "linear",
-            },
-          },
-          "lyr-estaciones"
-        );
-      }
+        },
+        "lyr-estaciones"
+      );
 
       m.addSource(`src-basemap-labels-${key}`, {
         type: "raster",
@@ -663,14 +643,29 @@ export class CartographicMapEngine {
     ctx.fillStyle = t.sea;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const imgInfo = buildCvOuterBorderDataUrl(this.datasets.municipios, t.focalBorder);
-    const img = new Image();
-    img.onload = () => {
-      const s = Math.min((canvas.width - 40) / img.width, (canvas.height - 40) / img.height);
-      const dw = img.width * s;
-      const dh = img.height * s;
-      ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
-    };
-    img.src = imgInfo.url;
+    const border = this.datasets.cvBorder || buildCvOuterBorderGeoJson(this.datasets.municipios);
+    const bbox = [-1.58, 37.80, 0.58, 40.84];
+    const [x0, y0, x1, y1] = bbox;
+    const s = Math.min((canvas.width - 40) / (x1 - x0), (canvas.height - 40) / (y1 - y0));
+    const ox = (canvas.width - (x1 - x0) * s) / 2;
+    const oy = (canvas.height - (y1 - y0) * s) / 2;
+    ctx.strokeStyle = t.focalBorder;
+    ctx.lineWidth = 2.4;
+    border.features.forEach((f) => {
+      const g = f.geometry;
+      const drawLine = (pts) => {
+        ctx.beginPath();
+        pts.forEach((pt, i) => {
+          const px = ox + (pt[0] - x0) * s;
+          const py = canvas.height - (oy + (pt[1] - y0) * s);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      };
+      if (g.type === "MultiLineString") g.coordinates.forEach(drawLine);
+      else if (g.type === "Polygon") g.coordinates.forEach(drawLine);
+      else if (g.type === "MultiPolygon") g.coordinates.forEach((p) => p.forEach(drawLine));
+    });
   }
 }

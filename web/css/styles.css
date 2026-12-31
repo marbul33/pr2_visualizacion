@@ -549,16 +549,14 @@ body.free-view .site-footer {
   color: var(--ink-2);
 }
 
-/* ==========================================================================
-   BOTONES FLOTANTES VISIBLES: "VISTA LIBRE" + "CENTRAR VISTA"
-   ========================================================================== */
 .floating-map-actions {
   position: fixed;
-  top: 62px;
+  top: 60px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 360;
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 8px;
   transition: opacity 0.2s ease;
@@ -569,34 +567,66 @@ body.free-view .site-footer {
   pointer-events: none;
 }
 
-.fab-btn {
-  padding: 8px 16px;
-  font-size: 0.9rem;
-  font-weight: 700;
+.mode-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
   border-radius: 999px;
-  border: 1px solid var(--rule-strong);
   background: var(--bg-paper);
-  color: var(--ink);
+  border: 1px solid var(--rule-strong);
   box-shadow: var(--shadow-soft);
+}
+
+.mode-pill-btn {
+  padding: 8px 20px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
-.fab-btn:hover {
-  border-color: var(--ink);
+.mode-pill-btn:hover {
+  color: var(--ink);
 }
 
-.fab-btn.is-primary {
+.mode-pill-btn.is-active {
   background: var(--ink);
   color: var(--bg-paper);
-  border-color: var(--ink);
 }
 
-.fab-btn.is-primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
+.floating-sub-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fab-sub-btn {
+  padding: 5px 13px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-card);
+  color: var(--ink);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.fab-sub-btn:hover {
+  border-color: var(--ink);
+  background: var(--bg-paper);
+}
+
+.fab-sub-btn[hidden] {
+  display: none;
 }
 
 /* ==========================================================================

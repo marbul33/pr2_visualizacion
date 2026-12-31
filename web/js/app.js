@@ -299,15 +299,17 @@ async function bootstrap() {
     document.querySelectorAll("[data-temporal]").forEach((b) => b.setAttribute("aria-pressed", "false"));
   };
 
-  // Botón flotante prominente "Vista libre" + 3er botón "Limpiar filtros" (solo en Vista libre)
-  const btnFreeView = document.getElementById("btn-free-view");
+  const btnModeStory = document.getElementById("btn-mode-story");
+  const btnModeFree = document.getElementById("btn-mode-free");
   const btnClearFilters = document.getElementById("btn-clear-filters");
 
   const setFreeView = (enable, resetToStoryStart = true) => {
     document.body.classList.toggle("free-view", enable);
     mapEngine.setFreeView(enable);
-    btnFreeView.textContent = enable ? "Volver al relato" : "Vista libre";
-    btnFreeView.setAttribute("aria-pressed", String(enable));
+    btnModeStory.classList.toggle("is-active", !enable);
+    btnModeStory.setAttribute("aria-selected", String(!enable));
+    btnModeFree.classList.toggle("is-active", enable);
+    btnModeFree.setAttribute("aria-selected", String(enable));
     btnClearFilters.hidden = !enable;
     setDrawerOpen(enable);
     if (mapEngine.map) setTimeout(() => mapEngine.map.resize(), 80);
@@ -320,7 +322,6 @@ async function bootstrap() {
     } else {
       resetFilterInputs();
       if (resetToStoryStart) {
-        // Siempre que se vuelve de Vista libre a Relato: reiniciar al Capítulo I y vista principal
         scrolly.activate(0, false);
         mapEngine.resetView(HOME_CAMERA);
         syncControls();
@@ -330,7 +331,12 @@ async function bootstrap() {
       announce("Relato reiniciado al capítulo I.");
     }
   };
-  btnFreeView.addEventListener("click", () => setFreeView(!mapEngine.state.freeView));
+  btnModeStory.addEventListener("click", () => {
+    if (mapEngine.state.freeView) setFreeView(false);
+  });
+  btnModeFree.addEventListener("click", () => {
+    if (!mapEngine.state.freeView) setFreeView(true);
+  });
 
   // Hacer que Relieve 3D, Hallazgos, Datos y el título salgan de Vista libre automáticamente
   document.querySelectorAll('.topbar a[href^="#"]').forEach((link) => {
