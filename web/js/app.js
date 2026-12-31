@@ -220,9 +220,7 @@ async function bootstrap() {
   const relief3D = new Relief3DEngine("relief-3d-canvas", relieve3d, eventos, { onAnnounce: announce });
   relief3D.init();
 
-  const scaleSelect = document.getElementById("scale-select");
   const syncControls = () => {
-    scaleSelect.value = mapEngine.state.scale;
     document.getElementById("chk-patricova").checked = mapEngine.state.layers.patricova;
     document.getElementById("chk-dana2024").checked = mapEngine.state.layers.dana2024;
     document.getElementById("chk-adam2026").checked = mapEngine.state.layers.danaAdam2026;
@@ -389,8 +387,6 @@ async function bootstrap() {
     mapEngine.setPalette(on ? "colorblind" : "editorial");
   });
 
-  // Escala, capas, opacidad y WMS ICV
-  scaleSelect.addEventListener("change", (e) => mapEngine.setScale(e.target.value));
   const layerMap = {
     patricova: "chk-patricova",
     dana2024: "chk-dana2024",
