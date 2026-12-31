@@ -495,10 +495,24 @@ body.free-view .site-footer {
   color: var(--accent);
 }
 
+.story-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 28px;
+  margin: 0 0 62vh;
+  padding-right: 36px;
+  pointer-events: none;
+}
+
+.story-row:last-child {
+  margin-bottom: 24vh;
+}
+
 .story-step {
   pointer-events: auto;
-  max-width: 460px;
-  margin: 0 0 62vh;
+  flex: 0 0 min(460px, 100%);
+  margin: 0;
   padding: 26px 30px;
   background: var(--bg-card);
   border: 1px solid var(--rule);
@@ -509,11 +523,7 @@ body.free-view .site-footer {
   transition: opacity 0.25s ease, border-color 0.25s ease;
 }
 
-.story-step:last-child {
-  margin-bottom: 24vh;
-}
-
-.story-step.is-active {
+.story-row.is-active .story-step {
   opacity: 1;
   border-left-color: var(--accent);
 }
@@ -847,36 +857,22 @@ body.free-view .site-footer {
   padding: 1.5px 0;
 }
 
-/* Pop-up contextual de ranking por capítulo (distinto color según sección) */
+/* Pop-up de ranking sincronizado con el movimiento y borde superior de su tarjeta izquierda */
 .story-callout {
-  position: fixed;
-  top: 158px;
-  right: 48px;
-  z-index: 260;
-  width: min(338px, calc(100vw - 80px));
-  max-height: calc(100vh - 205px);
-  overflow-y: auto;
+  pointer-events: auto;
+  flex: 0 0 338px;
   padding: 15px 17px;
   background: var(--bg-card);
   border: 1px solid var(--rule);
   border-top: 4px solid var(--callout-accent, var(--accent));
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
-  transition: opacity 0.22s ease;
+  opacity: 0.72;
+  transition: opacity 0.25s ease;
 }
 
-.story-callout.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.story-callout.callout-enter {
-  animation: calloutIn 0.3s ease-out both;
-}
-
-@keyframes calloutIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.story-row.is-active .story-callout {
+  opacity: 1;
 }
 
 .callout-eyebrow {
@@ -977,6 +973,9 @@ body.free-view .story-callout {
 }
 
 @media (max-width: 1020px) {
+  .story-row {
+    padding-right: 0;
+  }
   .story-callout {
     display: none;
   }

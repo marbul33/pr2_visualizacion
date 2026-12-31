@@ -204,16 +204,6 @@ function buildCalloutHtml(chapterId, municipios, secciones, findings) {
   };
 }
 
-function renderChapterCallout(chapterId, municipios, secciones, findings) {
-  const box = document.getElementById("story-callout");
-  if (!box) return;
-  const spec = buildCalloutHtml(chapterId, municipios, secciones, findings);
-  box.className = `story-callout ${spec.tone}`;
-  box.innerHTML = spec.html;
-  void box.offsetWidth;
-  box.classList.add("callout-enter");
-}
-
 function renderKeyFindings(findings) {
   const grid = document.getElementById("findings-grid");
   if (!grid || !findings.questions) return;
@@ -334,14 +324,14 @@ async function bootstrap() {
     onActivateChapter: (chapter) => {
       if (mapEngine.state.freeView) return;
       mapEngine.applyChapterState(chapter);
-      renderChapterCallout(chapter.id, municipios, secciones, findings);
       syncControls();
       announce(`${chapter.num}: ${chapter.title}`);
     },
   });
-  scrolly.mount("story-steps", "chapter-dots");
+  scrolly.mount("story-steps", "chapter-dots", (chapterId) =>
+    buildCalloutHtml(chapterId, municipios, secciones, findings)
+  );
   mapEngine.applyChapterState(STORY_CHAPTERS[0]);
-  renderChapterCallout(STORY_CHAPTERS[0].id, municipios, secciones, findings);
   syncControls();
 
   const coverScreen = document.getElementById("cover-screen");
@@ -356,25 +346,22 @@ async function bootstrap() {
   const storyBand = document.getElementById("story-band");
   const legendEl = document.getElementById("map-legend");
   const dotsEl = document.getElementById("chapter-dots");
-  const calloutEl = document.getElementById("story-callout");
   const floatingActions = document.getElementById("floating-map-actions");
   const toggleOverlayChrome = () => {
     if (mapEngine.state.freeView) {
       topbar.classList.remove("is-hidden");
       legendEl.classList.remove("is-hidden");
       floatingActions.classList.remove("is-hidden");
-      if (calloutEl) calloutEl.classList.add("is-hidden");
       return;
     }
     const coverBottom = coverScreen ? coverScreen.getBoundingClientRect().bottom : 0;
     const pastCover = coverBottom <= 140;
     const rect = storyBand.getBoundingClientRect();
-    const inStory = pastCover && rect.bottom > 180;
+    const inStory = pastCover && rect.bottom > window.innerHeight * 0.45;
 
     topbar.classList.toggle("is-hidden", !pastCover);
     legendEl.classList.toggle("is-hidden", !inStory);
     floatingActions.classList.toggle("is-hidden", !inStory);
-    if (calloutEl) calloutEl.classList.toggle("is-hidden", !inStory);
     if (dotsEl) dotsEl.classList.toggle("is-hidden", !inStory);
   };
   window.addEventListener("scroll", toggleOverlayChrome, { passive: true });

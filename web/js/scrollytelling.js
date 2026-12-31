@@ -22,7 +22,7 @@ export class ScrollytellingController {
     }, ms);
   }
 
-  mount(stepsContainerId, dotsContainerId) {
+  mount(stepsContainerId, dotsContainerId, calloutBuilder = null) {
     const stepsEl = document.getElementById(stepsContainerId);
     const dotsEl = document.getElementById(dotsContainerId);
     if (!stepsEl) return;
@@ -54,11 +54,14 @@ export class ScrollytellingController {
       }
 
       const isLast = idx === STORY_CHAPTERS.length - 1;
+      const row = document.createElement("div");
+      row.className = `story-row${idx === 0 ? " is-active" : ""}`;
+      row.id = ch.id;
+      row.dataset.chapterIndex = String(idx);
+
       const article = document.createElement("article");
-      article.className = `story-step${idx === 0 ? " is-active" : ""}`;
-      article.id = ch.id;
+      article.className = "story-step";
       article.tabIndex = 0;
-      article.dataset.chapterIndex = String(idx);
       article.innerHTML = `
         <div class="step-kicker">${ch.num}</div>
         <h2>${ch.title}</h2>
@@ -74,9 +77,21 @@ export class ScrollytellingController {
       article.addEventListener("focus", () => this.activate(idx, false));
       const restartBtn = article.querySelector("[data-restart-story]");
       if (restartBtn) restartBtn.addEventListener("click", () => this.restart());
+      row.appendChild(article);
 
-      stepsEl.appendChild(article);
-      this.stepElements.push(article);
+      // La tarjeta Top-N vive en la misma fila flex que el relato: se mueve igual y se alinea arriba sin fugas.
+      if (calloutBuilder) {
+        const spec = calloutBuilder(ch.id);
+        if (spec) {
+          const aside = document.createElement("aside");
+          aside.className = `story-callout ${spec.tone}`;
+          aside.innerHTML = spec.html;
+          row.appendChild(aside);
+        }
+      }
+
+      stepsEl.appendChild(row);
+      this.stepElements.push(row);
     });
 
     if ("IntersectionObserver" in window) {
