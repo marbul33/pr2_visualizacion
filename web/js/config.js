@@ -1,6 +1,5 @@
 /**
- * Configuración central de la aplicación web PR2.
- * Rutas 100% relativas (`./data/...`) para GitHub Pages y servidor local.
+ * Configuración central de rutas relativas, mapas base Esri, paletas y capítulos.
  */
 
 export const DATA_PATHS = {
@@ -14,10 +13,7 @@ export const DATA_PATHS = {
   relieve3d: "./data/relieve_3d_malla.json",
 };
 
-/**
- * Capas base oficiales Esri World Gray Canvas (sin API key, iguales a leaflet::providers$Esri.WorldGrayCanvas)
- * con capa Reference de nombres de ciudades separada para dibujarla SIEMPRE por encima de las huellas.
- */
+// Esri exige orden /{z}/{y}/{x}; Reference se monta aparte para mantener etiquetas sobre los polígonos.
 export const BASEMAPS = {
   light: {
     name: "Esri World Light Gray Canvas",
@@ -47,9 +43,6 @@ export const ICV_WMS_SERVICES = {
   },
 };
 
-/**
- * Vista original centrada (Comunitat Valenciana completa, norte arriba, sin inclinación).
- */
 export const HOME_CAMERA = {
   center: [-0.45, 39.25],
   zoom: 7.45,
@@ -64,9 +57,6 @@ export const FREE_VIEW_CAMERA = {
   bearing: 0,
 };
 
-/**
- * Paleta sobria y legible sobre mapa base gris (claro / oscuro + opción daltonismo).
- */
 export const THEMES = {
   light: {
     sea: "#e4eaee",
@@ -135,9 +125,6 @@ export const PALETTES = {
   },
 };
 
-/**
- * 6 capítulos narrativos flotantes sobre el mapa base gris con ciudades visibles.
- */
 export const STORY_CHAPTERS = [
   {
     id: "cap-1",

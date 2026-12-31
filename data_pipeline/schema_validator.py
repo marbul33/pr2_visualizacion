@@ -104,7 +104,8 @@ def validate_analytical_dataframe(df: pd.DataFrame, layer_name: str) -> dict[str
     if invalid_origins:
         errors.append(f"[{layer_name}] Orígenes de dato fuera de catálogo: {invalid_origins}")
 
-    bad_disc = df[df["sup_discordancia_ha"] > df["sup_huella_acum_2022_2026_ha"] + 0.08]
+    # Tolerancia de 0.02 ha por redondeo a 2 decimales tras el recorte con np.minimum en spatial_etl.py.
+    bad_disc = df[df["sup_discordancia_ha"] > df["sup_huella_acum_2022_2026_ha"] + 0.02]
     if not bad_disc.empty:
         errors.append(f"[{layer_name}] {len(bad_disc)} unidades con sup_discordancia_ha > sup_huella_acum_2022_2026_ha.")
 

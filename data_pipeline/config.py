@@ -9,15 +9,15 @@ ROOT_DIR = PIPELINE_DIR.parent
 RAW_DIR = PIPELINE_DIR / "raw_cache"
 WEB_DATA_DIR = ROOT_DIR / "web" / "data"
 
-# Invariante CRS: cálculos métricos en UTM 30N ETRS89; exportación exclusiva en WGS84
+# Invariante CRS: cálculos métricos en UTM 30N ETRS89; exportación en WGS84.
 CRS_METRIC = "EPSG:25830"
 CRS_EXPORT = "EPSG:4326"
 
-# Parámetros de saneamiento topológico y optimización para GitHub Pages
-SLIVER_MIN_AREA_M2 = 25.0
-SIMPLIFY_TOLERANCE_EJE_M = 4.0       # Alta fidelidad en manzanas/secciones de Oliva, Pego, Els Poblets y Jávea
-SIMPLIFY_TOLERANCE_REGIONAL_M = 35.0  # Escala autonómica CV (542 municipios) para carga instantánea (<1.5 MB)
-COORD_PRECISION = 6                   # ~11 cm de resolución espacial en EPSG:4326
+SLIVER_MIN_AREA_M2 = 25.0             # Filtrado analítico en EPSG:25830 (overlay / métricas)
+WEB_DISPLAY_MIN_AREA_M2 = 500.0       # Poda exclusiva de visualización web (no altera áreas analíticas)
+SIMPLIFY_TOLERANCE_EJE_M = 4.0
+SIMPLIFY_TOLERANCE_REGIONAL_M = 35.0
+COORD_PRECISION = 6                   # ~11 cm en EPSG:4326
 
 # Códigos INE (5 dígitos) del eje comarcal focal La Safor - La Marina Alta
 FOCAL_MUNICIPALITIES: dict[str, dict[str, Any]] = {

@@ -35,6 +35,7 @@ from config import (
     SLIVER_MIN_AREA_M2,
     VERIFIED_GAUGE_RECORDS,
     WEB_DATA_DIR,
+    WEB_DISPLAY_MIN_AREA_M2,
 )
 from schema_validator import validate_analytical_dataframe
 
@@ -692,9 +693,10 @@ def run_real_etl() -> dict[str, Any]:
     horta_clip_25830 = gpd.GeoSeries([box(-0.78, 39.12, -0.25, 39.55)], crs=CRS_EXPORT).to_crs(CRS_METRIC).iloc[0]
     clip_union = unary_union([focal_clip_25830, horta_clip_25830])
 
+    # Poda exclusiva de renderizado web para reducir payload; las métricas usan SLIVER_MIN_AREA_M2 (25 m²).
     pat_web = pat_raw[pat_raw.geometry.intersects(clip_union)].copy()
     pat_web["geometry"] = pat_web.geometry.intersection(clip_union)
-    pat_web = clean_polygonal_gdf(pat_web, min_area_m2=500.0)
+    pat_web = clean_polygonal_gdf(pat_web, min_area_m2=WEB_DISPLAY_MIN_AREA_M2)
     pat_web["nivel_num"] = pat_web["n_pelig"].astype(str)
     label_map = {
         "1": "Nivel 1 · Frecuente y calado alto (>0,8 m)",

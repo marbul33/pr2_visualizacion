@@ -107,8 +107,7 @@ uv pip install --python .venv/Scripts/python.exe -r data_pipeline/requirements.t
 │   ├── verify_closure.py
 │   ├── smoke_test.py
 │   ├── data_dictionary_audit.md         # Diccionario de datos auditado (DIM / HECHO-BRUTO / HECHO-DERIVADO)
-│   ├── requirements.txt
-│   └── README.md
+│   └── requirements.txt
 ├── docs/
 │   └── pr1_fixes.md                     # Auditoría PR1 → PR2 y comparativa frente al prototipo R
 ├── web/                                 # Aplicación web estática (HTML/CSS/ES Modules + datos consolidados)

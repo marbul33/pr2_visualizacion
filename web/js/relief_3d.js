@@ -1,15 +1,8 @@
 /**
- * Relieve 3D de alta resolución estilo Rayshader (rasterizador Z-buffer propio en ImageData).
- *
- * - Upsampling suave del DEM real (64×48 -> 160×120) con suavizado de gradiente (sin aspecto pixelado).
- * - Sombreado direccional suave por vértice (sol dorado NO + luz difusa de cielo + brillo suave en mar).
- * - Bloque sólido tipo maqueta con paredes de corte geológico estratificadas y sombra suave.
- * - Z-buffer de precisión float32: cero costuras, cero superposiciones, giro fluido.
- * - Huella real de la DANA Adam 2026 proyectada directamente sobre la superficie.
- * - Doble clic o tecla R para centrar la maqueta.
+ * Rasterizador Z-buffer propio para la maqueta 3D (DEM 64x48 -> 160x120 bicúbico).
  */
 
-// Girado 180° respecto a la vista anterior (-0.26 + Math.PI) para ver las laderas desde el lado correcto
+// Yaw rotado +PI para orientar las laderas hacia el espectador; luz ajustada en consecuencia.
 const DEFAULT_VIEW = { yaw: Math.PI - 0.26, pitch: 0.60, zoom: 1.04, exag: 2.35 };
 
 function cubicHermite(p0, p1, p2, p3, t) {

@@ -1,9 +1,6 @@
 /**
- * Motor Cartográfico MapLibre GL JS (vendorizado en ./vendor/maplibre/)
- * - Esri World Gray Canvas (claro/oscuro) con nombres de ciudades SIEMPRE visibles.
- * - Contorno exterior único y grueso de la Comunitat Valenciana (sin rejilla de municipios).
- * - Polígonos invisibles interactivos para abrir la ficha al hacer clic en cualquier municipio/sección.
- * - Vista libre (libertad total en 3 ejes) y Centrar vista.
+ * Motor MapLibre GL JS con mapa base Esri Gray Canvas, contorno único exterior CV
+ * y capas interactivas sin rejilla municipal.
  */
 
 import { BASEMAPS, HOME_CAMERA, ICV_WMS_SERVICES, PALETTES, THEMES } from "./config.js";
@@ -29,11 +26,7 @@ function buildPatricovaColorExpression(paletteKey) {
   ];
 }
 
-/**
- * Genera el contorno exterior único de TODA la Comunitat Valenciana en proyección Mercator
- * usando dilatación morfológica sobre un canvas auxiliar: elimina por completo todas las
- * divisiones internas entre municipios dejando solo un perímetro exterior limpio y grueso.
- */
+// Proyección Mercator para alinear píxel a píxel el contorno exterior con MapLibre (EPSG:3857).
 function buildCvOuterBorderDataUrl(municipiosGeojson, colorHex = "#1a1917") {
   const lonMin = -1.58, lonMax = 0.58;
   const latMin = 37.80, latMax = 40.84;

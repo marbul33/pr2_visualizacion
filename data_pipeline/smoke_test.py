@@ -1,13 +1,4 @@
-r"""
-Smoke Test Integral PR2 (local y CI):
-1. Verifica que no existan rutas absolutas (`/data/`, `/js/`, `/css/`, `C:\`) en `web/`.
-2. Verifica que todos los artefactos referenciados en `web/` existan y no estén vacíos.
-3. Ejecuta el gatekeeper de cierre de datos reales (`verify_closure.py --strict`).
-4. Verifica matemáticamente `docs/video_script.md`: duración exacta (240–360 s), suma 100% de los
-   pesos obligatorios (20%, 10%, 20%, 20%, 15%, 10%, 5%) y ritmo real de locución (palabras/min).
-5. Levanta un servidor HTTP estático local sobre `web/`, comprueba HTTP 200 de todos los recursos
-   y, si hay Chrome/Edge local disponible (modo no-CI), verifica renderizado DOM sin errores JS.
-"""
+r"""Comprobación integral: rutas relativas, cierre de datos reales, servidor local y consola headless."""
 from __future__ import annotations
 
 import argparse

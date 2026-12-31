@@ -1,10 +1,5 @@
 /**
- * Controlador principal PR2.
- * - Mapa base gris con ciudades visibles (claro / oscuro).
- * - Sin jerga de "variable en coropleta".
- * - Botón flotante "Vista libre" (limpia el relato y despliega Capas a pantalla completa).
- * - Botón "Centrar vista" para recuperar norte/inclinación/zoom originales en 1 clic.
- * - Diorama 3D estilo Rayshader con huella real DANA Adam 2026.
+ * Orquestador principal de la vista editorial, modo Vista libre y componentes sincronizados.
  */
 
 import { DATA_PATHS, FREE_VIEW_CAMERA, HOME_CAMERA, STORY_CHAPTERS } from "./config.js";
@@ -104,7 +99,7 @@ function renderInspector(props, kind = "unit") {
         <div class="inspector-item"><span>≥ 65 años / Unipersonal</span><strong>${fmtDec(props.pct_pob_65_mas, 1)}% / ${fmtDec(props.pct_hogares_unipersonales, 1)}%</strong></div>
       </div>
       <div style="margin-top:8px;font-size:0.76rem;color:var(--ink-muted);font-style:italic;">
-        ${props.imputado_flag ? `Renta imputada (${props.metodo_imputacion}).` : "Dato censal verificado sin imputación."}
+        imputado_flag: ${props.imputado_flag ? `true (${props.metodo_imputacion})` : "false (VERIFICADO)"} · ${props.eje_focal ? "Eje focal" : "Contexto"}
       </div>
     `;
   }
@@ -151,6 +146,7 @@ function renderAccessibleTable(seccionesGeojson, filterText = "", onlyFocal = tr
       <tr>
         <td>${p.id_unidad}</td>
         <td><strong>${p.municipio}</strong></td>
+        <td>${p.eje_focal ? "Eje focal" : "Corredor"}</td>
         <td class="num">${fmtInt(p.pob_total_hab)}</td>
         <td class="num">${fmtInt(p.renta_media_hogar_eur)} €</td>
         <td class="num">${fmtDec(p.pct_pob_65_mas, 1)} %</td>
@@ -158,7 +154,7 @@ function renderAccessibleTable(seccionesGeojson, filterText = "", onlyFocal = tr
         <td class="num">${fmtDec(p.sup_dana_adam_2026_ha, 2)} ha</td>
         <td class="num">${fmtDec(p.tasa_discordancia_cartografica_pct, 1)} %</td>
         <td class="num"><strong>${fmtDec(p.indice_ivsi, 1)}</strong></td>
-        <td>${p.imputado_flag ? "Imputado" : "Verificado"}</td>
+        <td>${p.imputado_flag ? `Sí (${p.metodo_imputacion})` : "No"}</td>
       </tr>`
     )
     .join("");
@@ -184,7 +180,7 @@ function buildGazetteer(municipios) {
   return items;
 }
 
-// Sin caché de posición ni de filtros al recargar (F5 siempre arranca en la portada y relato limpio)
+  // Evita restauración de scroll/estado al recargar (F5).
 if ("scrollRestoration" in history) {
   history.scrollRestoration = "manual";
 }
@@ -222,7 +218,6 @@ async function bootstrap() {
   );
   await mapEngine.init();
 
-  // Relieve 3D estilo Rayshader con la huella real DANA Adam 2026 proyectada
   const relief3D = new Relief3DEngine("relief-3d-canvas", relieve3d, eventos, { onAnnounce: announce });
   relief3D.init();
 
@@ -237,7 +232,6 @@ async function bootstrap() {
     renderLegend(mapEngine.state.layers);
   };
 
-  // Scrollytelling flotante (se pausa automáticamente en Vista libre)
   const scrolly = new ScrollytellingController({
     onActivateChapter: (chapter) => {
       if (mapEngine.state.freeView) return;
@@ -250,7 +244,6 @@ async function bootstrap() {
   mapEngine.applyChapterState(STORY_CHAPTERS[0]);
   syncControls();
 
-  // Botón de la portada para iniciar suavemente el relato
   const coverScreen = document.getElementById("cover-screen");
   const topbar = document.getElementById("topbar");
   const btnStartStory = document.getElementById("btn-start-story");
@@ -260,7 +253,6 @@ async function bootstrap() {
     });
   }
 
-  // Visibilidad del HUD (oculto en la portada limpia y en secciones inferiores de papel)
   const storyBand = document.getElementById("story-band");
   const legendEl = document.getElementById("map-legend");
   const dotsEl = document.getElementById("chapter-dots");

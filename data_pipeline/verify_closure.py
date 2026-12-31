@@ -1,12 +1,4 @@
-"""
-Gatekeeper de Cierre de Datos Reales Pre-Vídeo (PR2).
-
-Uso:
-    python data_pipeline/verify_closure.py --strict
-
-Falla con código de salida 1 si en `web/data/` persiste algún archivo o registro
-etiquetado como `MOCK` o `PENDIENTE_DATO_REAL` sin justificación explícita documentada.
-"""
+"""Verifica que todos los artefactos en web/data/ estén cerrados en modo oficial (0 MOCK)."""
 from __future__ import annotations
 
 import argparse
