@@ -1,88 +1,129 @@
-# Cartografía del Riesgo frente a la Vulnerabilidad Real (PR2)
+# Cartografía del Riesgo frente a la Vulnerabilidad Real
 
-**PATRICOVA, DANAs 2022–2026 (DANA Oct. 2024 y DANA Adam Oct. 2026) y Exposición Sociodemográfica en la Comunitat Valenciana y el eje Oliva, Pego, Els Poblets y Jávea/Xàbia.**
+**Auditoría multiescala de PATRICOVA frente a las DANAs recientes (octubre de 2024 y DANA Adam de octubre de 2026) y exposición sociodemográfica en la Comunitat Valenciana y el eje La Safor – La Marina Alta (*Oliva, Pego, Els Poblets y Jávea/Xàbia*)**
 
-**Autor:** Marius Bulat Simon · **Licencia:** MIT (código) / CC BY 4.0 (datos oficiales ICV, GVA, INE, Copernicus/Terrarium DEM)
-
----
-
-## 1. Acceso Público (Sin Registro) y Despliegue en GitHub Pages
-
-- **URL pública (GitHub Pages):** `https://<tu-usuario>.github.io/pr2_visualizacion/` *(se despliega automáticamente al hacer push a `main` mediante `.github/workflows/deploy.yml`, sirviendo el directorio `web/` sin paso de compilación y con rutas 100% relativas)*.
-- **Sin registro ni claves API:** Todos los activos cartográficos, estadísticos y la librería `MapLibre GL JS v4.7.1` están empaquetados en `web/` con rutas relativas (`./data/...`, `./vendor/...`), funcionando de forma autónoma tanto en subrutas de GitHub Pages como en servidor web local.
+**Autor:** Marius Bulat Simon  
+**Práctica:** PR2 — Proyecto de Visualización de Datos (continuidad de la PR1)  
+**Visualización interactiva pública (sin registro):** [https://marbul33.github.io/pr2_visualizacion/](https://marbul33.github.io/pr2_visualizacion/)  
+**Repositorio:** [https://github.com/marbul33/pr2_visualizacion](https://github.com/marbul33/pr2_visualizacion)
 
 ---
 
-## 2. Arranque en Servidor Web Local
+## 1. Resumen del proyecto
 
-No requiere Node.js ni compiladores para servir la aplicación web. Desde la raíz del repositorio:
+Este proyecto analiza de forma empírica y reproducible la distancia entre la **peligrosidad de inundación planificada** (**PATRICOVA**) y la **inundación real observada** en los dos episodios convectivos extremos recientes que han afectado a la Comunitat Valenciana:
 
-```powershell
+- **DANA del 29 de octubre de 2024** (*Río Magro, Rambla del Poyo, Saleta y l'Horta Sud / Ribera*).
+- **DANA Adam del 18–19 de octubre de 2026** (*corredor litoral La Safor – La Marina Alta: Oliva, Pego, Els Poblets y Jávea/Xàbia*).
+
+Sobre esta capa física se cruza información sociodemográfica y económica por **sección censal (`CUSEC`)** procedente del **INE (ADRH)** y se construye una aplicación web editorial con tres vistas sincronizadas:
+
+1. **Narrativa guiada (*scrollytelling*) y visor cartográfico 2D/2.5D** en `MapLibre GL JS` (con comparador temporal, buscador territorial local, inspector epistemológico y *fallback* automático ante caídas de servicios WMS externos).
+2. **Escena 3D de relieve topográfico** basada en un modelo digital de elevaciones real (*Terrarium / Copernicus DEM*) sobre el anfiteatro orográfico *Vall d'Ebo – Serra de Segària – Montgó (753 m)*, con columnas extruidas que codifican el índice `IVSI`, la discordancia cartográfica (`TDC`) o la población expuesta estimada.
+3. **Panel de preguntas clave (`P1–P4`) y tabla accesible completa** navegable por teclado, con contraste reforzado, conmutador de paleta segura para daltonismo (*Cividis / Okabe-Ito*) y etiquetas explícitas que distinguen entre **hechos verificados**, **estimaciones/proxies** y **limitaciones metodológicas**.
+
+---
+
+## 2. Principales hallazgos (datos oficiales consolidados)
+
+Todos los cálculos de superficie, intersección (`overlay`), diferencia geométrica y distancias se ejecutan estrictamente en proyección métrica **`EPSG:25830` (ETRS89 / UTM 30N)**; la reproyección a `EPSG:4326` se realiza exclusivamente al exportar las capas web.
+
+| Pregunta | Hallazgo principal | Tipo de evidencia | Limitación explícita |
+| :--- | :--- | :--- | :--- |
+| **P1 · Discordancia cartográfica (`TDC`)** | En la **DANA 2024** (`42.550,2 ha` verificadas ICV), un **16,5 %** (`7.031,9 ha`) inundó terreno fuera de la envolvente oficial PATRICOVA. En la **DANA Adam 2026** (`1.022,8 ha` cartografiadas en el corredor Girona–Gallinera–Bullent), el **3,3 %** (`33,3 ha`) rebasó PATRICOVA, alcanzando hasta el 46–100 % en secciones urbanas concretas de Oliva (`822,44 ha` afectadas totales) y afectando también a Els Poblets (`66,44 ha`) y Pego (`23,31 ha`). | `VERIFICADO` | La huella fluvial WFS `2702_DANAAdam2026` no recoge anegamientos pluviales efímeros en Jávea/Xàbia pese a sus `429 mm` y más de 140 rescates. |
+| **P2 · Asimetría socioeconómica (Renta vs. Riesgo)** | Se confirma una distribución **bimodal** en el corredor: los sectores interiores y tradicionales (Pego y casco bajo de Oliva) presentan rentas medias por hogar más modestas bajo alta peligrosidad, mientras en el litoral turístico (Jávea/Xàbia y frente marítimo) rentas superiores ocupan antiguos saladares y abanicos aluviales. | `VERIFICADO` (ADRH) + `ESTIMADO_PROXY` (IVSI) | Efecto MAUP / falacia ecológica a escala de sección censal. |
+| **P3 · Islas de vulnerabilidad crítica (`IVSI`)** | El cruce multivariable en `DuckDB` identifica las secciones prioritarias para protocolos 112 GVA / ES-Alert, encabezadas por **Oliva (`4618104001`, IVSI `100,0`)** y **Els Poblets (`0390101001`, IVSI `92,8`)**, donde convergen envejecimiento (`≥ 65 años`), hogares unipersonales y afectación en cuenca corta. | `VERIFICADO` (INE) + `ESTIMADO_PROXY` (IVSI) | El INE no publica la cota de planta habitada (planta baja vs. pisos altos). |
+| **P4 · Presión estacional otoñal** | En los 4 municipios focales, la estimación dasimétrica por padrón sitúa en **21.050 hab.** la población expuesta, mientras la carga residencial potencial en la ventana crítica otoñal (septiembre–noviembre) asciende a **32.712 personas potenciales (+55,4 %)**. | `ESTIMADO_PROXY` | Estimación paramétrica; requeriría datos agregados de telefonía móvil para ocupación horaria exacta. |
+
+---
+
+## 3. Evolución metodológica respecto a la PR1 y al prototipo previo en R
+
+En [`docs/pr1_fixes.md`](./docs/pr1_fixes.md) se documenta de forma detallada cómo esta segunda parte corrige las debilidades evaluadas en la PR1 y supera el prototipo exploratorio anterior en R (`leaflet` + `sf`):
+
+- **Objetivos operacionales y falsables:** cada pregunta `P1–P4` está vinculada a métricas reproducibles y separa hechos verificados de modelos proxy y limitaciones.
+- **Diccionario de datos saneado:** diferenciación estricta entre `DIM`, `HECHO-BRUTO`, `HECHO-DERIVADO` y metadatos de trazabilidad (`imputado_flag`, `metodo_imputacion`, `origen_dato`), validados automáticamente en [`data_pipeline/schema_validator.py`](./data_pipeline/schema_validator.py) (detalle completo en [`data_pipeline/data_dictionary_audit.md`](./data_pipeline/data_dictionary_audit.md)).
+- **Sin `drop_na()` silencioso:** los registros con secreto estadístico en el INE ADRH se imputan jerárquicamente por mediana municipal/comarcal dejando constancia explícita.
+- **Superación del mapa plano:** narrativa *scrollytelling* activa por defecto, escena 3D con relieve real, paletas seguras para daltonismo, navegación por teclado y respaldo vectorial local ante incidencias de servicios WMS.
+
+---
+
+## 4. Fuentes de datos oficiales
+
+| Fuente | Organismo | Contenido utilizado | Licencia |
+| :--- | :--- | :--- | :--- |
+| `0105_Delimitaciones` (WFS) | Institut Cartogràfic Valencià (ICV) | Límites municipales de la Comunitat Valenciana (542 municipios) | CC BY 4.0 |
+| `ca_seccion_censal_20261205.geojson` | GVA Dades Obertes | Seccionado censal oficial CV (3.515 secciones) | CC BY 4.0 |
+| `0701_InfraestructuraVerde` (WFS) + REST | ICV / IDEV | PATRICOVA: Peligrosidad por Inundación (8.415 polígonos + capa geomorfológica) | CC BY 4.0 |
+| `2702_DANA2024` (WFS) | ICV / Copernicus EMSR773 | Huella oficial de inundación de la DANA 29/10/2024 | CC BY 4.0 |
+| `2702_DANAAdam2026` (WFS) | ICV / SGRT GVA | Huella oficial y puntos de calado de la DANA Adam (18–19/10/2026) | CC BY 4.0 |
+| ADRH 2024 (Tablas `30833/30841`, `30962/30970`, `31250/31258`) | Instituto Nacional de Estadística (INE) | Renta neta media por hogar, población, `≥ 65 años`, hogares unipersonales y edad media por `CUSEC` | Reutilización pública / CC BY 4.0 |
+| Registros pluviométricos de episodio | AEMET OpenData / AVAMET | Acumulados 24 h e intensidades máximas 1 h (2022, oct. 2024 y oct. 2026) | Acceso público |
+| Elevation Tiles (Terrarium DEM) | AWS Open Data (SRTM / Copernicus / GMTED) | Malla topográfica `64×48` del anfiteatro La Safor – La Marina Alta | Datos abiertos |
+
+---
+
+## 5. Ejecución local y reproducibilidad
+
+### Abrir la aplicación web en local
+La aplicación en `web/` es completamente estática (no requiere Node.js ni paso de compilación):
+
+```bash
 python -m http.server 8080 --directory web
 ```
 
-Abre en el navegador: `http://127.0.0.1:8080/`
+Accede después a `http://127.0.0.1:8080/`.
 
----
+### Reproducir el pipeline ETL en Python (`EPSG:25830` → `EPSG:4326`)
 
-## 3. Reproducción del Pipeline Geoespacial (`data_pipeline/`)
-
-El ETL completo en Python ejecuta saneamiento topológico (`shapely.make_valid`), álgebra espacial e intersecciones (`geopandas.overlay`) estrictamente en **`EPSG:25830` (ETRS89 / UTM 30N)**, agregación analítica en **DuckDB** y reproyección a **`EPSG:4326`** exclusivamente al exportar:
-
-```powershell
-# 1. Crear entorno e instalar dependencias geoespaciales
+```bash
+# 1. Crear entorno e instalar dependencias
 uv venv .venv
-uv pip install --python .venv\Scripts\python.exe -r data_pipeline/requirements.txt
+uv pip install --python .venv/Scripts/python.exe -r data_pipeline/requirements.txt
 
-# 2. Descargar fuentes oficiales abiertas (ICV WFS, GVA Dades Obertes, INE ADRH, DEM Terrarium)
-.venv\Scripts\python.exe data_pipeline/download_official_data.py
+# 2. Descargar las capas oficiales (ICV, GVA, INE y DEM)
+.venv/Scripts/python.exe data_pipeline/download_official_data.py
 
-# 3. Ejecutar el ETL oficial consolidado hacia web/data/
-.venv\Scripts\python.exe data_pipeline/run_pipeline.py --mode real
+# 3. Ejecutar geoprocesamiento métrico, validación de esquema y exportación web
+.venv/Scripts/python.exe data_pipeline/run_pipeline.py --mode real
 
-# 4. Verificar cierre de datos reales (0 MOCK) y smoke test completo
-.venv\Scripts\python.exe data_pipeline/verify_closure.py --strict
-.venv\Scripts\python.exe data_pipeline/smoke_test.py
+# 4. Comprobar integridad de los datos y rutas relativas
+.venv/Scripts/python.exe data_pipeline/verify_closure.py --strict
 ```
 
 ---
 
-## 4. Estructura del Repositorio y Entregables Obligatorios
+## 6. Estructura del repositorio
 
 ```text
 .
-├── .github/workflows/deploy.yml         # Validación automática + despliegue a GitHub Pages
-├── data_pipeline/
-│   ├── config.py                        # Constantes EPSG:25830->4326, eje focal y estaciones AEMET/AVAMET
-│   ├── download_official_data.py        # Descarga oficial reproducible (ICV, GVA, INE, DEM, MapLibre)
-│   ├── spatial_etl.py                   # Geoprocesamiento métrico EPSG:25830 + DuckDB + malla 3D
-│   ├── schema_validator.py              # Auditoría automática del diccionario de datos
-│   ├── generate_seed_data.py            # Modo semilla sintético (MOCK) para tests unitarios UI
-│   ├── run_pipeline.py                  # Orquestador CLI (--mode real | mock)
-│   ├── verify_closure.py                # Gatekeeper pre-vídeo (bloquea MOCK / PENDIENTE_DATO_REAL)
-│   ├── smoke_test.py                    # Verificación de rutas, consola local y duración del vídeo
-│   ├── data_dictionary_audit.md         # Diccionario auditado (DIM, HECHO-BRUTO, HECHO-DERIVADO)
+├── .github/workflows/deploy.yml         # Validación y despliegue automático en GitHub Pages (rama main)
+├── data_pipeline/                       # ETL geoespacial modular en Python (GeoPandas, Shapely, DuckDB)
+│   ├── config.py
+│   ├── download_official_data.py
+│   ├── spatial_etl.py
+│   ├── schema_validator.py
+│   ├── run_pipeline.py
+│   ├── verify_closure.py
+│   ├── smoke_test.py
+│   ├── data_dictionary_audit.md         # Diccionario de datos auditado (DIM / HECHO-BRUTO / HECHO-DERIVADO)
 │   ├── requirements.txt
 │   └── README.md
 ├── docs/
-│   ├── pr1_fixes.md                     # Auditoría PR1 -> PR2 y superación del prototipo R legacy
-│   └── video_script.md                  # Guion minutado exacto (300 s / 5:00) con pesos verificados
-├── web/
-│   ├── .nojekyll                        # Compatibilidad directa con GitHub Pages
-│   ├── index.html                       # Narrativa scrollytelling por defecto + visor + escena 3D + tabla
-│   ├── css/styles.css                   # WCAG AA/AAA + conmutador paleta daltonismo Cividis/Okabe-Ito
-│   ├── js/                              # Módulos ES: config.js, map_engine.js, relief_3d.js, scrollytelling.js, app.js
+│   └── pr1_fixes.md                     # Auditoría PR1 → PR2 y comparativa frente al prototipo R
+├── web/                                 # Aplicación web estática (HTML/CSS/ES Modules + datos consolidados)
+│   ├── .nojekyll
+│   ├── index.html
+│   ├── css/styles.css
+│   ├── js/                              # config.js, map_engine.js, relief_3d.js, scrollytelling.js, app.js
 │   ├── vendor/maplibre/                 # MapLibre GL JS v4.7.1 vendorizado en local
-│   └── data/                            # GeoJSON/JSON oficiales consolidados (<4 MB total)
+│   └── data/                            # Capas GeoJSON/JSON optimizadas (< 4 MB total)
 ├── LICENSE
 └── README.md
 ```
 
 ---
 
-## 5. Checklist de Cierre de Datos Reales y Smoke Test Final
+## 7. Licencia
 
-- [x] **Cero `MOCK` / `PENDIENTE_DATO_REAL`:** Auditado mediante `data_pipeline/verify_closure.py --strict` (`542` municipios CV y `136` secciones censales del corredor con `origen_dato: "OFICIAL_CONSOLIDADO"`).
-- [x] **Cero rutas absolutas ni dependencias rotas:** Auditado por `data_pipeline/smoke_test.py` sobre `web/index.html`, `web/js/*.js` y `web/css/*.css`.
-- [x] **Consola limpia en servidor local:** Verificado en navegador headless local contra `http://127.0.0.1` sin errores JS ni 404.
-- [x] **Duración real del vídeo verificada:** `docs/video_script.md` suma exactamente **300 segundos (`05:00`)** con los pesos exactos (`20% / 10% / 20% / 20% / 15% / 10% / 5%`) y tasa de locución realista (`~125–140 palabras/min`).
+El código fuente del pipeline y de la aplicación web se distribuye bajo licencia **MIT** (ver [`LICENSE`](./LICENSE)). Los conjuntos de datos cartográficos y estadísticos pertenecen a sus respectivos organismos públicos bajo licencias abiertas (**CC BY 4.0** / reutilización de información del sector público).
