@@ -365,6 +365,12 @@ def _export_geojson(gdf_25830: gpd.GeoDataFrame, dest_name: str, simplify_m: flo
     return {"file": dest_name, "features": int(len(out_wgs)), "bytes": dest.stat().st_size}
 
 
+def _fmt_es(val: float, decimals: int = 1) -> str:
+    """Formatea números en notación española (punto para miles, coma para decimales)."""
+    s = f"{float(val):,.{decimals}f}"
+    return s.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
 def build_key_findings_duckdb(
     df_mun: pd.DataFrame,
     df_sec: pd.DataFrame,
@@ -392,18 +398,19 @@ def build_key_findings_duckdb(
         ORDER BY ha_adam_2026 DESC
     """).fetchdf().to_dict(orient="records")
 
-    # Consulta P2: Bimodalidad socioeconómica (Renta ADRH vs Exposición PATRICOVA/DANA)
+    # Consulta P2: Bimodalidad socioeconómica (Renta oficial INE municipal y cobertura PATRICOVA ponderada por área)
     p2_bimodal = con.execute("""
-        SELECT municipio,
+        SELECT s.municipio,
                COUNT(*) AS n_secciones,
-               ROUND(AVG(renta_media_hogar_eur), 0) AS renta_media_eur,
-               ROUND(MIN(renta_media_hogar_eur), 0) AS renta_min_eur,
-               ROUND(MAX(renta_media_hogar_eur), 0) AS renta_max_eur,
-               ROUND(AVG(pct_cobertura_patricova), 1) AS pct_patricova_medio,
-               ROUND(AVG(indice_ivsi), 1) AS ivsi_medio
-        FROM secciones_eje
-        WHERE eje_focal = TRUE
-        GROUP BY municipio
+               ROUND(MAX(m.renta_media_hogar_eur), 0) AS renta_media_eur,
+               ROUND(MIN(s.renta_media_hogar_eur), 0) AS renta_min_eur,
+               ROUND(MAX(s.renta_media_hogar_eur), 0) AS renta_max_eur,
+               ROUND(100.0 * SUM(s.sup_patricova_ha) / NULLIF(SUM(s.sup_unidad_ha), 0), 1) AS pct_patricova_medio,
+               ROUND(SUM(s.indice_ivsi * s.pob_total_hab) / NULLIF(SUM(s.pob_total_hab), 0), 1) AS ivsi_medio
+        FROM secciones_eje s
+        JOIN municipios_cv m ON s.cod_ine_mun = m.cod_ine_mun
+        WHERE s.eje_focal = TRUE
+        GROUP BY s.municipio
         ORDER BY renta_media_eur DESC
     """).fetchdf().to_dict(orient="records")
 
@@ -430,7 +437,7 @@ def build_key_findings_duckdb(
                SUM(pob_total_hab) AS pob_padron_hab,
                SUM(pob_expuesta_estimada_hab) AS pob_expuesta_padron_hab,
                SUM(pob_potencial_otono_hab) AS pob_expuesta_otono_hab,
-               ROUND(AVG(ratio_presion_estacional), 2) AS multiplicador_otono
+               ROUND(SUM(pob_potencial_otono_hab) * 1.0 / NULLIF(SUM(pob_expuesta_estimada_hab), 0), 2) AS multiplicador_otono
         FROM secciones_eje
         WHERE eje_focal = TRUE
         GROUP BY municipio
@@ -464,12 +471,12 @@ def build_key_findings_duckdb(
                 "id": "P1",
                 "title": "Discordancia cartográfica: ¿Cuánto desborda la realidad (2024 y Adam 2026) fuera de PATRICOVA?",
                 "verdict": (
-                    f"En la DANA del 29/10/2024 ({total_dana24_ha:,.1f} ha verificadas ICV), un {tdc_2024_pct}% "
-                    f"({total_dana24_disc_ha:,.1f} ha) inundó terreno fuera de la envolvente PATRICOVA. "
-                    f"En la DANA Adam (18–19/10/2026, {total_adam26_ha:,.1f} ha cartografiadas en el corredor Girona–Gallinera–Bullent), "
-                    f"la discordancia alcanzó el {tdc_adam_pct}% ({total_adam26_disc_ha:,.1f} ha fuera de PATRICOVA), "
-                    f"concentrándose en Oliva ({next((r['ha_adam_2026'] for r in p1_focal if r['municipio']=='Oliva'), 0)} ha), "
-                    f"Els Poblets ({next((r['ha_adam_2026'] for r in p1_focal if r['municipio']=='Els Poblets'), 0)} ha) y Pego."
+                    f"En la DANA del 29/10/2024 ({_fmt_es(total_dana24_ha, 1)} ha verificadas ICV), un {_fmt_es(tdc_2024_pct, 1)} % "
+                    f"({_fmt_es(total_dana24_disc_ha, 1)} ha) inundó terreno fuera de la envolvente PATRICOVA. "
+                    f"En la DANA Adam (18–19/10/2026, {_fmt_es(total_adam26_ha, 1)} ha cartografiadas en el corredor Girona–Gallinera–Bullent), "
+                    f"la discordancia alcanzó el {_fmt_es(tdc_adam_pct, 1)} % ({_fmt_es(total_adam26_disc_ha, 1)} ha fuera de PATRICOVA), "
+                    f"concentrándose en Oliva ({_fmt_es(next((r['ha_adam_2026'] for r in p1_focal if r['municipio']=='Oliva'), 0), 2)} ha), "
+                    f"Els Poblets ({_fmt_es(next((r['ha_adam_2026'] for r in p1_focal if r['municipio']=='Els Poblets'), 0), 2)} ha) y Pego."
                 ),
                 "traceable_metrics": [
                     "sup_dana_2024_ha",
@@ -480,7 +487,7 @@ def build_key_findings_duckdb(
                 "nature": "VERIFICADO",
                 "limitation": (
                     "La capa WFS 2702_DANAAdam2026 del ICV delimita la lámina fluvial continua del eje Girona–Gallinera–Oliva, "
-                    "pero omite anegamientos pluviales urbanos breves en Jávea/Xàbia pese a sus 429 mm verificados y >140 rescates."
+                    "pero omite anegamientos pluviales urbanos breves en Jávea/Xàbia pese a sus 429 mm verificados y más de 140 rescates."
                 ),
                 "breakdown": p1_focal,
             },
@@ -511,9 +518,9 @@ def build_key_findings_duckdb(
                 "title": "Islas de vulnerabilidad crítica: ¿Dónde convergen envejecimiento, soledad e inundación?",
                 "verdict": (
                     f"El cruce multivariable en DuckDB identifica las 6 secciones prioritarias para 112 GVA / ES-Alert "
-                    f"(encabezadas por {p3_hotspots[0]['municipio']} CUSEC {p3_hotspots[0]['id_unidad']} con IVSI={p3_hotspots[0]['indice_ivsi']}), "
-                    f"donde coinciden elevadas tasas de población ≥65 años ({p3_hotspots[0]['pct_pob_65_mas']}%), "
-                    f"hogares unipersonales ({p3_hotspots[0]['pct_hogares_unipersonales']}%) y afectación física en cuenca corta."
+                    f"(encabezadas por {p3_hotspots[0]['municipio']} CUSEC {p3_hotspots[0]['id_unidad']} con IVSI = {_fmt_es(p3_hotspots[0]['indice_ivsi'], 1)}), "
+                    f"donde coinciden elevadas tasas de población ≥ 65 años ({_fmt_es(p3_hotspots[0]['pct_pob_65_mas'], 1)} %), "
+                    f"hogares unipersonales ({_fmt_es(p3_hotspots[0]['pct_hogares_unipersonales'], 1)} %) y afectación física en cuenca corta."
                 ),
                 "traceable_metrics": [
                     "pct_pob_65_mas",
@@ -523,7 +530,7 @@ def build_key_findings_duckdb(
                 ],
                 "nature": "VERIFICADO (INE ADRH) + ESTIMADO_PROXY (IVSI)",
                 "limitation": (
-                    "El INE no publica en abierto la cota de planta habitada (planta baja vs pisos altos) por residente mayor de 65 años."
+                    "El INE no publica en abierto la cota de planta habitada (planta baja vs. pisos altos) por residente mayor de 65 años."
                 ),
                 "breakdown": p3_hotspots,
             },
@@ -531,10 +538,10 @@ def build_key_findings_duckdb(
                 "id": "P4",
                 "title": "Presión estacional otoñal: ¿Cuánto amplifica el turismo la exposición real frente al padrón?",
                 "verdict": (
-                    f"En los 4 municipios focales, la estimación dasimétrica por padrón sitúa en {total_pob_exp_padron:,} hab. "
+                    f"En los 4 municipios focales, la ponderación areal sobre el padrón sitúa en {_fmt_es(total_pob_exp_padron, 0)} hab. "
                     f"la población expuesta, pero la carga residencial potencial durante la ventana crítica de DANAs "
-                    f"(septiembre–noviembre) asciende a {total_pob_exp_otono:,} personas potenciales (+{round(100*(total_pob_exp_otono/max(total_pob_exp_padron,1)-1),1)}%), "
-                    f"con el mayor multiplicador en Jávea/Xàbia (1.74×) y Els Poblets (1.62×)."
+                    f"(septiembre–noviembre) asciende a {_fmt_es(total_pob_exp_otono, 0)} personas potenciales (+{_fmt_es(100*(total_pob_exp_otono/max(total_pob_exp_padron,1)-1), 1)} %), "
+                    f"con el mayor multiplicador en Jávea/Xàbia (1,74×) y Els Poblets (1,62×)."
                 ),
                 "traceable_metrics": [
                     "pob_total_hab",

@@ -19,7 +19,7 @@ Este proyecto analiza de forma empírica y reproducible la distancia entre la **
 Sobre esta capa física se cruza información sociodemográfica y económica por **sección censal (`CUSEC`)** procedente del **INE (ADRH)** y se construye una aplicación web editorial con tres vistas sincronizadas:
 
 1. **Narrativa guiada (*scrollytelling*) y visor cartográfico 2D/2.5D** en `MapLibre GL JS`, con modo **Vista libre** que habilita pop-ups clicables por municipio, sección censal y estación pluviométrica, capa opcional de **límites municipales**, buscador territorial local y **comparador temporal** activable/desactivable.
-2. **Maqueta 3D sombreada de relieve topográfico** basada en un modelo digital de elevaciones real (*Terrarium / Copernicus DEM*) sobre el anfiteatro orográfico *Vall d'Ebo – Serra de Segària – Montgó (753 m)*, con superposición activable de la huella **DANA Adam 2026** y soporte de modo claro/oscuro y paleta para daltonismo.
+2. **Maqueta 3D sombreada de relieve topográfico** basada en un modelo digital de elevaciones real (*Terrarium / Copernicus DEM*) sobre el anfiteatro orográfico *Vall d'Ebo – Serra de Segària – Montgó (753 m)*, con superposición activable de la huella **DANA Adam 2026** y soporte de modo claro/oscuro.
 3. **Panel de preguntas clave (`P1–P4`) y tabla accesible completa** navegable por teclado, con contraste reforzado, conmutador de paleta segura para daltonismo y etiquetas explícitas que distinguen entre **hechos verificados**, **estimaciones/proxies** y **limitaciones metodológicas**.
 
 ---
@@ -33,18 +33,18 @@ Todos los cálculos de superficie, intersección (`overlay`), diferencia geomét
 | **P1 · Discordancia cartográfica (`TDC`)** | En la **DANA 2024** (`42.550,2 ha` verificadas ICV), un **16,5 %** (`7.031,9 ha`) inundó terreno fuera de la envolvente oficial PATRICOVA. En la **DANA Adam 2026** (`1.022,8 ha` cartografiadas en el corredor Girona–Gallinera–Bullent), el **3,3 %** (`33,3 ha`) rebasó PATRICOVA, alcanzando hasta el 46–100 % en secciones urbanas concretas de Oliva (`822,44 ha` afectadas totales) y afectando también a Els Poblets (`66,44 ha`) y Pego (`23,31 ha`). | `VERIFICADO` | La huella fluvial WFS `2702_DANAAdam2026` no recoge anegamientos pluviales efímeros en Jávea/Xàbia pese a sus `429 mm` y más de 140 rescates. |
 | **P2 · Asimetría socioeconómica (Renta vs. Riesgo)** | Se confirma una distribución **bimodal** en el corredor: los sectores interiores y tradicionales (Pego y casco bajo de Oliva) presentan rentas medias por hogar más modestas bajo alta peligrosidad, mientras en el litoral turístico (Jávea/Xàbia y frente marítimo) rentas superiores ocupan antiguos saladares y abanicos aluviales. | `VERIFICADO` (ADRH) + `ESTIMADO_PROXY` (IVSI) | Efecto MAUP / falacia ecológica a escala de sección censal. |
 | **P3 · Islas de vulnerabilidad crítica (`IVSI`)** | El cruce multivariable en `DuckDB` identifica las secciones prioritarias para protocolos 112 GVA / ES-Alert, encabezadas por **Oliva (`4618104001`, IVSI `100,0`)** y **Els Poblets (`0390101001`, IVSI `92,8`)**, donde convergen envejecimiento (`≥ 65 años`), hogares unipersonales y afectación en cuenca corta. | `VERIFICADO` (INE) + `ESTIMADO_PROXY` (IVSI) | El INE no publica la cota de planta habitada (planta baja vs. pisos altos). |
-| **P4 · Presión estacional otoñal** | En los 4 municipios focales, la estimación dasimétrica por padrón sitúa en **21.050 hab.** la población expuesta, mientras la carga residencial potencial en la ventana crítica otoñal (septiembre–noviembre) asciende a **32.712 personas potenciales (+55,4 %)**. | `ESTIMADO_PROXY` | Estimación paramétrica; requeriría datos agregados de telefonía móvil para ocupación horaria exacta. |
+| **P4 · Presión estacional otoñal** | En los 4 municipios focales, la ponderación areal sobre el padrón sitúa en **21.050 hab.** la población expuesta, mientras la carga residencial potencial en la ventana crítica otoñal (septiembre–noviembre) asciende a **32.712 personas potenciales (+55,4 %)**. | `ESTIMADO_PROXY` | Estimación paramétrica; requeriría datos agregados de telefonía móvil para ocupación horaria exacta. |
 
 ---
 
 ## 3. Evolución metodológica respecto a la PR1 y al prototipo previo en R
 
-En [`docs/pr1_fixes.md`](./docs/pr1_fixes.md) se documenta de forma detallada cómo esta segunda parte corrige las debilidades evaluadas en la PR1 y supera el prototipo exploratorio anterior en R (`leaflet` + `sf`):
+Esta segunda parte corrige las debilidades evaluadas en la PR1 y supera el prototipo exploratorio anterior en R (`leaflet` + `sf`):
 
 - **Objetivos operacionales y falsables:** cada pregunta `P1–P4` está vinculada a métricas reproducibles y separa hechos verificados de modelos proxy y limitaciones.
-- **Diccionario de datos saneado:** diferenciación estricta entre `DIM`, `HECHO-BRUTO`, `HECHO-DERIVADO` y metadatos de trazabilidad (`imputado_flag`, `metodo_imputacion`, `origen_dato`), validados automáticamente en [`data_pipeline/schema_validator.py`](./data_pipeline/schema_validator.py) (detalle completo en [`data_pipeline/data_dictionary_audit.md`](./data_pipeline/data_dictionary_audit.md)).
+- **Diccionario de datos saneado:** diferenciación estricta entre `DIM`, `HECHO-BRUTO`, `HECHO-DERIVADO` y metadatos de trazabilidad (`imputado_flag`, `metodo_imputacion`, `origen_dato`), validados automáticamente en [`data_pipeline/schema_validator.py`](./data_pipeline/schema_validator.py), usando agregaciones ponderadas por superficie y población en lugar de promedios simples de tasas.
 - **Sin `drop_na()` silencioso:** los registros con secreto estadístico en el INE ADRH se imputan jerárquicamente por mediana municipal/comarcal dejando constancia explícita.
-- **Superación del mapa plano:** portada editorial y *scrollytelling* activo por defecto con tablas Top-N, modo *Vista libre* con pop-ups clicables y límites municipales, maqueta 3D con relieve real, paletas seguras para daltonismo y navegación por teclado.
+- **Superación del mapa plano:** portada editorial y *scrollytelling* activo por defecto con tablas Top-N, modo *Vista libre* con pop-ups clicables y límites municipales, maqueta 3D con relieve real, paleta segura para daltonismo en el mapa 2D y navegación por teclado.
 
 ---
 
@@ -107,10 +107,7 @@ uv pip install --python .venv/Scripts/python.exe -r data_pipeline/requirements.t
 │   ├── verify_closure.py
 │   ├── export_cv_border.py
 │   ├── smoke_test.py
-│   ├── data_dictionary_audit.md         # Diccionario de datos auditado (DIM / HECHO-BRUTO / HECHO-DERIVADO)
 │   └── requirements.txt
-├── docs/
-│   └── pr1_fixes.md                     # Auditoría PR1 → PR2 y comparativa frente al prototipo R
 ├── web/                                 # Aplicación web estática (HTML/CSS/ES Modules + datos consolidados)
 │   ├── .nojekyll
 │   ├── index.html

@@ -760,7 +760,7 @@ export class CartographicMapEngine {
 
   applyChapterState(chapter) {
     this.setScale(chapter.scale);
-    this.setLayerVisibility(chapter.layers);
+    this.setLayerVisibility({ municipios: false, ...chapter.layers });
     this.flyTo(chapter.camera);
   }
 

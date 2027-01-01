@@ -100,7 +100,7 @@ function renderLegend(layers) {
   if (layers.dana2024) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-2024);"></span>Huella DANA 2024</div>`);
   if (layers.danaAdam2026) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-adam);"></span>Huella DANA Adam 2026</div>`);
   if (layers.discordancia) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--discordance);"></span>Fuera de PATRICOVA</div>`);
-  if (layers.patricova) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--patricova);"></span>PATRICOVA oficial</div>`);
+  if (layers.patricova) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--patricova);"></span>PATRICOVA oficial (ámbitos foco)</div>`);
   if (layers.estaciones) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-adam);border-radius:50%;"></span>Estaciones y calados</div>`);
   if (layers.municipios) items.push(`<div class="legend-item"><span class="swatch swatch-outline"></span>Límites municipales</div>`);
   const nextHtml = items.length ? items.join("") : `<div class="legend-item">Sin capas superpuestas</div>`;
@@ -481,7 +481,6 @@ async function bootstrap() {
     document.getElementById("chk-palette-cb").checked = false;
     document.body.classList.remove("palette-cb");
     mapEngine.setPalette("editorial");
-    relief3D.setPalette("editorial");
     document.getElementById("gazetteer-input").value = "";
     document.getElementById("gazetteer-results").classList.remove("open");
     document.querySelectorAll("[data-temporal]").forEach((b) => b.setAttribute("aria-pressed", "false"));
@@ -508,7 +507,7 @@ async function bootstrap() {
     scrolly.stepElements.forEach((el, i) => el.classList.toggle("is-active", i === 0));
     scrolly.dotElements.forEach((el, i) => el.classList.toggle("is-active", i === 0));
     mapEngine.setScale(STORY_CHAPTERS[0].scale);
-    mapEngine.setLayerVisibility(STORY_CHAPTERS[0].layers);
+    mapEngine.setLayerVisibility({ ...STORY_CHAPTERS[0].layers, municipios: false });
     mapEngine.resetView(HOME_CAMERA, true);
     syncControls();
     storyBand.scrollIntoView({ behavior: "instant", block: "start" });
@@ -536,6 +535,7 @@ async function bootstrap() {
       announce("Vista libre activada. Todas las capas deseleccionadas y panel de capas desplegado.");
     } else {
       resetFilterInputs();
+      mapEngine.setLayerVisibility({ municipios: false });
       if (mapEngine.map) mapEngine.map.resize();
       if (resetToStoryStart) {
         // behavior: "instant" evita que <html scroll-behavior: smooth> muestre la portada medio segundo antes de bajar.
@@ -544,10 +544,10 @@ async function bootstrap() {
         scrolly.stepElements.forEach((el, i) => el.classList.toggle("is-active", i === 0));
         scrolly.dotElements.forEach((el, i) => el.classList.toggle("is-active", i === 0));
         mapEngine.setScale(STORY_CHAPTERS[0].scale);
-        mapEngine.setLayerVisibility(STORY_CHAPTERS[0].layers);
+        mapEngine.setLayerVisibility({ ...STORY_CHAPTERS[0].layers, municipios: false });
         mapEngine.resetView(HOME_CAMERA, true);
-        syncControls();
       }
+      syncControls();
       toggleOverlayChrome();
       announce("Relato reiniciado al capítulo I.");
     }
@@ -613,13 +613,12 @@ async function bootstrap() {
     announce(isDark ? "Modo oscuro activado." : "Modo claro activado.");
   });
 
-  // Paleta segura para daltonismo
+  // Paleta segura para daltonismo (mapa 2D)
   document.getElementById("chk-palette-cb").addEventListener("change", (e) => {
     const on = e.target.checked;
     const palette = on ? "colorblind" : "editorial";
     document.body.classList.toggle("palette-cb", on);
     mapEngine.setPalette(palette);
-    relief3D.setPalette(palette);
   });
 
   const layerMap = {

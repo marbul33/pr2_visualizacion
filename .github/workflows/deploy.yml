@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Audit static web assets, relative paths, data closure, and video timing
+      - name: Audit static web assets, relative paths, and data closure
         run: |
           python data_pipeline/verify_closure.py --strict
           python data_pipeline/smoke_test.py --ci

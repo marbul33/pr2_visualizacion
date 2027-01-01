@@ -9,8 +9,7 @@ __pycache__/
 data_pipeline/raw_cache/
 data_pipeline/_probe_sources.py
 
-# Guion de vídeo, borradores de grabación y material auxiliar local no desplegable
-docs/video_script.md
+# Borradores de grabación y material audiovisual local no desplegable
 *.mp4
 *.mov
 *.mkv

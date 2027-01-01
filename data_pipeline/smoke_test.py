@@ -16,7 +16,6 @@ from verify_closure import run_audit
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT / "web"
-VIDEO_SCRIPT = ROOT / "docs" / "video_script.md"
 
 
 def check_relative_paths() -> list[str]:
@@ -49,45 +48,6 @@ def check_relative_paths() -> list[str]:
         if not rf.exists() or (rf.name != ".nojekyll" and rf.stat().st_size == 0):
             issues.append(f"Falta archivo obligatorio o vacío: {rf.relative_to(ROOT)}")
     return issues
-
-
-def check_video_script(allow_missing: bool = False) -> tuple[list[str], dict[str, object]]:
-    issues: list[str] = []
-    if not VIDEO_SCRIPT.exists():
-        if allow_missing:
-            return [], {"status": "SKIPPED_GITIGNORED_IN_CI"}
-        return ["Falta docs/video_script.md"], {}
-
-    text = VIDEO_SCRIPT.read_text(encoding="utf-8")
-    blocks = re.findall(r"\[BLOCK\s+(\d+)\s*\|\s*(\d+)%\s*\|\s*(\d{2}:\d{2})-(\d{2}:\d{2})\s*\|\s*(\d+)s\]", text)
-    if len(blocks) != 7:
-        issues.append(f"Se esperaban 7 bloques minutados en docs/video_script.md, encontrados: {len(blocks)}")
-
-    expected_weights = [20, 10, 20, 20, 15, 10, 5]
-    weights = [int(b[1]) for b in blocks]
-    secs = [int(b[4]) for b in blocks]
-    total_s = sum(secs)
-
-    if weights != expected_weights:
-        issues.append(f"Pesos incorrectos en video_script.md: {weights} (esperados {expected_weights})")
-    if not (240 <= total_s <= 360):
-        issues.append(f"Duración total fuera de rango 240–360 s: {total_s} s")
-
-    # Contar palabras habladas dentro de citas «...»
-    spoken_segments = re.findall(r"«([^»]+)»", text, flags=re.S)
-    word_count = sum(len(seg.split()) for seg in spoken_segments)
-    wpm = round(word_count / (total_s / 60.0), 1) if total_s > 0 else 0.0
-    if not (105.0 <= wpm <= 160.0):
-        issues.append(f"Ritmo de locución fuera de rango natural (105–160 wpm): {wpm} wpm ({word_count} palabras)")
-
-    stats = {
-        "blocks": len(blocks),
-        "weights_sum_pct": sum(weights),
-        "total_seconds": total_s,
-        "spoken_words": word_count,
-        "speaking_rate_wpm": wpm,
-    }
-    return issues, stats
 
 
 def check_local_http_and_browser(run_browser: bool = True) -> list[str]:
@@ -183,12 +143,7 @@ def main() -> int:
     if run_audit(strict=True) != 0:
         all_issues.append("Fallo en verify_closure.py --strict")
 
-    print("\n=== 3. Auditando guion de vídeo (duración, pesos y ritmo) ===")
-    v_issues, v_stats = check_video_script(allow_missing=args.ci)
-    print(f"  Métricas guion: {v_stats}")
-    all_issues.extend(v_issues)
-
-    print("\n=== 4. Probando servidor web local y consola headless ===")
+    print("\n=== 3. Probando servidor web local y consola headless ===")
     all_issues.extend(check_local_http_and_browser(run_browser=not args.ci))
 
     if all_issues:
@@ -197,7 +152,7 @@ def main() -> int:
             print(f"  - {i}")
         return 1
 
-    print("\n[SMOKE TEST APROBADO] Todos los controles (datos reales, rutas relativas, vídeo y consola web) pasaron con 0 errores.")
+    print("\n[SMOKE TEST APROBADO] Todos los controles (datos reales, rutas relativas y consola web) pasaron con 0 errores.")
     return 0
 
 
