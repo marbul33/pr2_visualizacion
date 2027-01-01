@@ -42,14 +42,14 @@ function buildPopupHtml(props, kind) {
       <h4 class="popup-title">${title}</h4>
       <table class="popup-table">
         <tbody>
-          <tr><td>Población</td><td class="num">${fmtInt(props.pob_total_hab)} hab.</td></tr>
+          <tr><td>Población (padrón)</td><td class="num">${fmtInt(props.pob_total_hab)} hab.</td></tr>
           <tr><td>Renta media hogar</td><td class="num">${fmtInt(props.renta_media_hogar_eur)} €</td></tr>
-          <tr><td>≥ 65 años / Unipersonal</td><td class="num">${fmtDec(props.pct_pob_65_mas, 1)} % / ${fmtDec(props.pct_hogares_unipersonales, 1)} %</td></tr>
-          <tr><td>PATRICOVA</td><td class="num">${fmtDec(props.pct_cobertura_patricova, 1)} %</td></tr>
-          <tr><td>DANA 2024</td><td class="num">${fmtDec(props.sup_dana_2024_ha, 1)} ha</td></tr>
-          <tr><td>DANA Adam 2026</td><td class="num">${fmtDec(props.sup_dana_adam_2026_ha, 1)} ha</td></tr>
-          <tr><td>Fuera de PATRICOVA</td><td class="num">${fmtDec(props.tasa_discordancia_cartografica_pct, 1)} %</td></tr>
-          <tr><td>IVSI (proxy)</td><td class="num"><strong>${fmtDec(props.indice_ivsi, 1)}</strong></td></tr>
+          <tr><td>≥ 65 años / Hogares 1 pers.</td><td class="num">${fmtDec(props.pct_pob_65_mas, 1)} % / ${fmtDec(props.pct_hogares_unipersonales, 1)} %</td></tr>
+          <tr><td>Suelo en PATRICOVA</td><td class="num">${fmtDec(props.pct_cobertura_patricova, 1)} %</td></tr>
+          <tr><td>Inundado DANA 2024</td><td class="num">${fmtDec(props.sup_dana_2024_ha, 1)} ha</td></tr>
+          <tr><td>Inundado Adam 2026</td><td class="num">${fmtDec(props.sup_dana_adam_2026_ha, 1)} ha</td></tr>
+          <tr><td>Inundado fuera PATRICOVA</td><td class="num">${fmtDec(props.tasa_discordancia_cartografica_pct, 1)} %</td></tr>
+          <tr><td>IVSI (vulnerab. 0–100)</td><td class="num"><strong>${fmtDec(props.indice_ivsi, 1)}</strong></td></tr>
         </tbody>
       </table>
       <p class="popup-foot">${imputed ? `Imputado (${escHtml(props.metodo_imputacion)}).` : "Datos oficiales INE / ICV (sin imputación)."}</p>
@@ -134,17 +134,17 @@ function buildCalloutHtml(chapterId, municipios, secciones, findings) {
         <p class="callout-eyebrow">Resumen 2024–2026 · Top 6 municipios</p>
         <h3 class="callout-title">Mayor superficie inundada acumulada</h3>
         <table class="callout-table">
-          <thead><tr><th>#</th><th>Municipio</th><th class="num">Área</th></tr></thead>
+          <thead><tr><th>#</th><th>Municipio</th><th class="num">Inundado</th></tr></thead>
           <tbody>
             ${top.map((r, i) => `
               <tr>
                 <td class="callout-rank">${i + 1}</td>
-                <td><strong>${r.municipio}</strong><span class="callout-sub">${r.comarca} · ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} % fuera PATRICOVA</span></td>
+                <td><strong>${r.municipio}</strong><span class="callout-sub">${r.comarca} · Inundado fuera PATRICOVA: ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} %</span></td>
                 <td class="callout-val">${fmtInt(r.sup_huella_acum_2022_2026_ha)} ha</td>
               </tr>`).join("")}
           </tbody>
         </table>
-        <div class="callout-foot">Huellas oficiales ICV calculadas en EPSG:25830.</div>`,
+        <div class="callout-foot">Huellas oficiales ICV (2024 + Adam 2026) calculadas en EPSG:25830.</div>`,
     };
   }
 
@@ -157,19 +157,19 @@ function buildCalloutHtml(chapterId, municipios, secciones, findings) {
       tone: "callout-tone-blue",
       html: `
         <p class="callout-eyebrow">DANA 29 oct. 2024 · Top 8 municipios</p>
-        <h3 class="callout-title">Hectáreas afectadas y desborde</h3>
+        <h3 class="callout-title">Superficie inundada y desborde</h3>
         <table class="callout-table">
-          <thead><tr><th>#</th><th>Municipio</th><th class="num">DANA 24</th></tr></thead>
+          <thead><tr><th>#</th><th>Municipio</th><th class="num">Inundado</th></tr></thead>
           <tbody>
             ${top.map((r, i) => `
               <tr>
                 <td class="callout-rank">${i + 1}</td>
-                <td><strong>${r.municipio}</strong><span class="callout-sub">Renta ${fmtInt(r.renta_media_hogar_eur)} € · ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} % fuera PATRICOVA</span></td>
+                <td><strong>${r.municipio}</strong><span class="callout-sub">Renta hogar ${fmtInt(r.renta_media_hogar_eur)} € · Fuera PATRICOVA: ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} %</span></td>
                 <td class="callout-val">${fmtInt(r.sup_dana_2024_ha)} ha</td>
               </tr>`).join("")}
           </tbody>
         </table>
-        <div class="callout-foot">Global episodio: 42.550 ha (16,5 % fuera de PATRICOVA).</div>`,
+        <div class="callout-foot">Global episodio: 42.550 ha inundadas (16,5 % fuera de PATRICOVA).</div>`,
     };
   }
 
@@ -182,19 +182,19 @@ function buildCalloutHtml(chapterId, municipios, secciones, findings) {
       tone: "callout-tone-amber",
       html: `
         <p class="callout-eyebrow">DANA Adam oct. 2026 · Top 8 municipios</p>
-        <h3 class="callout-title">Concentración en La Safor y Marina Alta</h3>
+        <h3 class="callout-title">Superficie inundada en La Safor y Marina Alta</h3>
         <table class="callout-table">
-          <thead><tr><th>#</th><th>Municipio</th><th class="num">Adam 26</th></tr></thead>
+          <thead><tr><th>#</th><th>Municipio</th><th class="num">Inundado</th></tr></thead>
           <tbody>
             ${top.map((r, i) => `
               <tr>
                 <td class="callout-rank">${i + 1}</td>
-                <td><strong>${r.municipio}</strong><span class="callout-sub">PATRICOVA ${fmtDec(r.pct_cobertura_patricova, 0)} % · ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} % fuera</span></td>
+                <td><strong>${r.municipio}</strong><span class="callout-sub">Suelo en PATRICOVA: ${fmtDec(r.pct_cobertura_patricova, 0)} % · Inundado fuera: ${fmtDec(r.tasa_discordancia_cartografica_pct, 1)} %</span></td>
                 <td class="callout-val">${fmtDec(r.sup_dana_adam_2026_ha, 1)} ha</td>
               </tr>`).join("")}
           </tbody>
         </table>
-        <div class="callout-foot">Fuente: ICV WFS 2702_DANAAdam2026 (1.022,8 ha).</div>`,
+        <div class="callout-foot">Fuente: ICV WFS 2702_DANAAdam2026 (1.022,8 ha inundadas).</div>`,
     };
   }
 
@@ -204,19 +204,24 @@ function buildCalloutHtml(chapterId, municipios, secciones, findings) {
     return {
       tone: "callout-tone-plum",
       html: `
-        <p class="callout-eyebrow">Eje focal · Renta vs. inundabilidad</p>
-        <h3 class="callout-title">Asimetría bimodal (INE ADRH 2024)</h3>
+        <p class="callout-eyebrow">Eje focal · Renta vs. suelo inundable</p>
+        <h3 class="callout-title">Renta por hogar y riesgo oficial (INE 2024)</h3>
         <table class="callout-table">
-          <thead><tr><th>Municipio</th><th class="num">Renta media</th></tr></thead>
+          <thead><tr><th>Municipio</th><th class="num">Renta hogar</th></tr></thead>
           <tbody>
-            ${rows.map((r) => `
+            ${rows.map((r) => {
+              const rangeLabel = r.n_secciones > 1
+                ? `Secciones: ${fmtInt(r.renta_min_eur)}–${fmtInt(r.renta_max_eur)} €`
+                : `1 sección censal`;
+              return `
               <tr>
-                <td><strong>${r.municipio}</strong><span class="callout-sub">Rango ${fmtInt(r.renta_min_eur)}–${fmtInt(r.renta_max_eur)} € · ${fmtDec(r.pct_patricova_medio, 0)} % PATRICOVA</span></td>
+                <td><strong>${r.municipio}</strong><span class="callout-sub">${rangeLabel} · Suelo en PATRICOVA: ${fmtDec(r.pct_patricova_medio, 0)} %</span></td>
                 <td class="callout-val">${fmtInt(r.renta_media_eur)} €</td>
-              </tr>`).join("")}
+              </tr>`;
+            }).join("")}
           </tbody>
         </table>
-        <div class="callout-foot">Oliva interior (menor renta) vs. Jávea litoral (mayor renta).</div>`,
+        <div class="callout-foot">Renta neta media oficial INE y % de superficie municipal en PATRICOVA.</div>`,
     };
   }
 
@@ -228,20 +233,20 @@ function buildCalloutHtml(chapterId, municipios, secciones, findings) {
     return {
       tone: "callout-tone-green",
       html: `
-        <p class="callout-eyebrow">Top 6 secciones más vulnerables</p>
-        <h3 class="callout-title">Índice IVSI (eje Oliva–Pego–Poblets–Jávea)</h3>
+        <p class="callout-eyebrow">Top 6 secciones censales más vulnerables</p>
+        <h3 class="callout-title">Índice de vulnerabilidad IVSI (0–100)</h3>
         <table class="callout-table">
           <thead><tr><th>#</th><th>Sección</th><th class="num">IVSI</th></tr></thead>
           <tbody>
             ${top.map((r, i) => `
               <tr>
                 <td class="callout-rank">${i + 1}</td>
-                <td><strong>${r.municipio}</strong> · ${r.id_unidad}<span class="callout-sub">≥65a: ${fmtDec(r.pct_pob_65_mas, 1)} % · Unip.: ${fmtDec(r.pct_hogares_unipersonales, 1)} % · ${fmtInt(r.renta_media_hogar_eur)} €</span></td>
+                <td><strong>${r.municipio}</strong> · ${r.id_unidad}<span class="callout-sub">≥65 años: ${fmtDec(r.pct_pob_65_mas, 1)} % · Hogares 1 pers.: ${fmtDec(r.pct_hogares_unipersonales, 1)} % · ${fmtInt(r.renta_media_hogar_eur)} €</span></td>
                 <td class="callout-val">${fmtDec(r.indice_ivsi, 1)}</td>
               </tr>`).join("")}
           </tbody>
         </table>
-        <div class="callout-foot">IVSI es un índice sintético (proxy) sobre datos INE verificados.</div>`,
+        <div class="callout-foot">IVSI es una estimación (0–100) sobre datos oficiales INE e ICV.</div>`,
     };
   }
 
@@ -250,19 +255,19 @@ function buildCalloutHtml(chapterId, municipios, secciones, findings) {
   return {
     tone: "callout-tone-slate",
     html: `
-      <p class="callout-eyebrow">Estacionalidad otoñal · Proxy</p>
-      <h3 class="callout-title">Padrón vs. carga potencial en otoño</h3>
+      <p class="callout-eyebrow">Estacionalidad otoñal · Estimación</p>
+      <h3 class="callout-title">Población expuesta: padrón vs. otoño</h3>
       <table class="callout-table">
-        <thead><tr><th>Municipio</th><th class="num">Otoño</th></tr></thead>
+        <thead><tr><th>Municipio</th><th class="num">Exp. otoño</th></tr></thead>
         <tbody>
           ${rows.map((r) => `
             <tr>
-              <td><strong>${r.municipio}</strong><span class="callout-sub">Padrón ${fmtInt(r.pob_expuesta_padron_hab)} hab. · Factor ${fmtDec(r.multiplicador_otono, 2)}×</span></td>
+              <td><strong>${r.municipio}</strong><span class="callout-sub">Expuestos padrón: ${fmtInt(r.pob_expuesta_padron_hab)} (de ${fmtInt(r.pob_padron_hab)} hab.) · ×${fmtDec(r.multiplicador_otono, 2)}</span></td>
               <td class="callout-val">${fmtInt(r.pob_expuesta_otono_hab)}</td>
             </tr>`).join("")}
         </tbody>
       </table>
-      <div class="callout-foot">Total eje focal: 21.050 → 32.712 pers. potenciales (+55,4 %).</div>`,
+      <div class="callout-foot">Población estimada en zona inundable (4 municipios): 21.050 → 32.712 (+55,4 %).</div>`,
   };
 }
 

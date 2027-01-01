@@ -173,7 +173,7 @@ export const STORY_CHAPTERS = [
     num: "Capítulo VI",
     title: "La presión del otoño y el relieve 3D",
     body: "Las segundas residencias litorales elevan la población expuesta justo en septiembre y octubre, cuando el Mediterráneo cálido alimenta las DANAs.",
-    finding: "En los 4 municipios focales, el proxy otoñal pasa de 21.050 a 32.712 personas potenciales (+55,4 %). Baja ahora al relieve 3D para entender la forma de la cuenca.",
+    finding: "En los 4 municipios focales, la población expuesta estimada pasa de 21.050 empadronados a 32.712 personas potenciales en otoño (+55,4 %). Baja ahora al relieve 3D para entender la forma de la cuenca.",
     limit: "Estimación paramétrica; precisaría datos agregados de telefonía móvil para ocupación horaria exacta.",
     camera: { center: [-0.03, 38.85], zoom: 10.6, pitch: 28, bearing: 8 },
     scale: "secciones",
