@@ -4,8 +4,8 @@
   "origen_dato": "OFICIAL_CONSOLIDADO",
   "crs_metric": "EPSG:25830",
   "crs_export": "EPSG:4326",
-  "generated_at_utc": "2026-12-31T13:46:15Z",
-  "elapsed_seconds": 28.28,
+  "generated_at_utc": "2027-01-01T14:04:00Z",
+  "elapsed_seconds": 30.46,
   "validation": [
     {
       "layer": "municipios_cv_contextual",

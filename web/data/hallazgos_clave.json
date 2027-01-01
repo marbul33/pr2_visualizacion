@@ -1,6 +1,6 @@
 {
   "origen_dato": "OFICIAL_CONSOLIDADO",
-  "generated_at_utc": "2026-12-31T13:46:15Z",
+  "generated_at_utc": "2027-01-01T14:04:00Z",
   "summary_kpis": {
     "municipios_cv_analizados": 542,
     "secciones_eje_analizadas": 136,
@@ -16,7 +16,7 @@
     {
       "id": "P1",
       "title": "Discordancia cartográfica: ¿Cuánto desborda la realidad (2024 y Adam 2026) fuera de PATRICOVA?",
-      "verdict": "En la DANA del 29/10/2024 (42,550.2 ha verificadas ICV), un 16.5% (7,031.9 ha) inundó terreno fuera de la envolvente PATRICOVA. En la DANA Adam (18–19/10/2026, 1,022.8 ha cartografiadas en el corredor Girona–Gallinera–Bullent), la discordancia alcanzó el 3.3% (33.3 ha fuera de PATRICOVA), concentrándose en Oliva (822.44 ha), Els Poblets (66.44 ha) y Pego.",
+      "verdict": "En la DANA del 29/10/2024 (42.550,2 ha verificadas ICV), un 16,5 % (7.031,9 ha) inundó terreno fuera de la envolvente PATRICOVA. En la DANA Adam (18–19/10/2026, 1.022,8 ha cartografiadas en el corredor Girona–Gallinera–Bullent), la discordancia alcanzó el 3,3 % (33,3 ha fuera de PATRICOVA), concentrándose en Oliva (822,44 ha), Els Poblets (66,44 ha) y Pego.",
       "traceable_metrics": [
         "sup_dana_2024_ha",
         "sup_dana_adam_2026_ha",
@@ -24,7 +24,7 @@
         "tasa_discordancia_cartografica_pct"
       ],
       "nature": "VERIFICADO",
-      "limitation": "La capa WFS 2702_DANAAdam2026 del ICV delimita la lámina fluvial continua del eje Girona–Gallinera–Oliva, pero omite anegamientos pluviales urbanos breves en Jávea/Xàbia pese a sus 429 mm verificados y >140 rescates.",
+      "limitation": "La capa WFS 2702_DANAAdam2026 del ICV delimita la lámina fluvial continua del eje Girona–Gallinera–Oliva, pero omite anegamientos pluviales urbanos breves en Jávea/Xàbia pese a sus 429 mm verificados y más de 140 rescates.",
       "breakdown": [
         {
           "municipio": "Oliva",
@@ -68,11 +68,11 @@
         {
           "municipio": "Jávea/Xàbia",
           "n_secciones": 12,
-          "renta_media_eur": 35474.0,
+          "renta_media_eur": 35946.0,
           "renta_min_eur": 28984.0,
           "renta_max_eur": 46407.0,
-          "pct_patricova_medio": 34.9,
-          "ivsi_medio": 40.0
+          "pct_patricova_medio": 17.7,
+          "ivsi_medio": 43.5
         },
         {
           "municipio": "Els Poblets",
@@ -84,29 +84,29 @@
           "ivsi_medio": 92.8
         },
         {
-          "municipio": "Pego",
-          "n_secciones": 6,
-          "renta_media_eur": 32240.0,
-          "renta_min_eur": 30867.0,
-          "renta_max_eur": 35037.0,
-          "pct_patricova_medio": 21.4,
-          "ivsi_medio": 57.3
-        },
-        {
           "municipio": "Oliva",
           "n_secciones": 18,
-          "renta_media_eur": 31930.0,
+          "renta_media_eur": 32781.0,
           "renta_min_eur": 24330.0,
           "renta_max_eur": 39688.0,
-          "pct_patricova_medio": 40.4,
-          "ivsi_medio": 73.3
+          "pct_patricova_medio": 52.4,
+          "ivsi_medio": 74.7
+        },
+        {
+          "municipio": "Pego",
+          "n_secciones": 6,
+          "renta_media_eur": 32171.0,
+          "renta_min_eur": 30867.0,
+          "renta_max_eur": 35037.0,
+          "pct_patricova_medio": 37.2,
+          "ivsi_medio": 60.4
         }
       ]
     },
     {
       "id": "P3",
       "title": "Islas de vulnerabilidad crítica: ¿Dónde convergen envejecimiento, soledad e inundación?",
-      "verdict": "El cruce multivariable en DuckDB identifica las 6 secciones prioritarias para 112 GVA / ES-Alert (encabezadas por Oliva CUSEC 4618104001 con IVSI=100.0), donde coinciden elevadas tasas de población ≥65 años (23.6%), hogares unipersonales (33.5%) y afectación física en cuenca corta.",
+      "verdict": "El cruce multivariable en DuckDB identifica las 6 secciones prioritarias para 112 GVA / ES-Alert (encabezadas por Oliva CUSEC 4618104001 con IVSI = 100,0), donde coinciden elevadas tasas de población ≥ 65 años (23,6 %), hogares unipersonales (33,5 %) y afectación física en cuenca corta.",
       "traceable_metrics": [
         "pct_pob_65_mas",
         "pct_hogares_unipersonales",
@@ -114,7 +114,7 @@
         "indice_ivsi"
       ],
       "nature": "VERIFICADO (INE ADRH) + ESTIMADO_PROXY (IVSI)",
-      "limitation": "El INE no publica en abierto la cota de planta habitada (planta baja vs pisos altos) por residente mayor de 65 años.",
+      "limitation": "El INE no publica en abierto la cota de planta habitada (planta baja vs. pisos altos) por residente mayor de 65 años.",
       "breakdown": [
         {
           "id_unidad": "4618104001",
@@ -193,7 +193,7 @@
     {
       "id": "P4",
       "title": "Presión estacional otoñal: ¿Cuánto amplifica el turismo la exposición real frente al padrón?",
-      "verdict": "En los 4 municipios focales, la estimación dasimétrica por padrón sitúa en 21,050 hab. la población expuesta, pero la carga residencial potencial durante la ventana crítica de DANAs (septiembre–noviembre) asciende a 32,712 personas potenciales (+55.4%), con el mayor multiplicador en Jávea/Xàbia (1.74×) y Els Poblets (1.62×).",
+      "verdict": "En los 4 municipios focales, la ponderación areal sobre el padrón sitúa en 21.050 hab. la población expuesta, pero la carga residencial potencial durante la ventana crítica de DANAs (septiembre–noviembre) asciende a 32.712 personas potenciales (+55,4 %), con el mayor multiplicador en Jávea/Xàbia (1,74×) y Els Poblets (1,62×).",
       "traceable_metrics": [
         "pob_total_hab",
         "pob_expuesta_estimada_hab",
