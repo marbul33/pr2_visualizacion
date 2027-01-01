@@ -150,6 +150,7 @@ export class Relief3DEngine {
       exag: DEFAULT_VIEW.exag,
       showFlood: true,
       theme: "light",
+      palette: "editorial",
     };
 
     this.dragging = false;
@@ -259,9 +260,10 @@ export class Relief3DEngine {
           r *= 0.92; g *= 0.92; b *= 0.92;
         }
         if (showFlood && (flood[i00] | flood[i10] | flood[i01] | flood[i11])) {
-          const fr = isDark ? 232 : 196;
-          const fg = isDark ? 164 : 108;
-          const fb = isDark ? 72 : 20;
+          const isCb = this.state.palette === "colorblind";
+          const fr = isDark ? (isCb ? 240 : 232) : (isCb ? 214 : 196);
+          const fg = isDark ? (isCb ? 180 : 164) : (isCb ? 143 : 108);
+          const fb = isDark ? (isCb ? 41 : 72) : (isCb ? 0 : 20);
           r = r * 0.25 + fr * 0.75;
           g = g * 0.25 + fg * 0.75;
           b = b * 0.25 + fb * 0.75;
@@ -358,6 +360,12 @@ export class Relief3DEngine {
 
   setTheme(theme) {
     this.state.theme = theme === "dark" ? "dark" : "light";
+    this._bakeFaceColors();
+    if (this._visible) this._scheduleRender(false);
+  }
+
+  setPalette(palette) {
+    this.state.palette = palette === "colorblind" ? "colorblind" : "editorial";
     this._bakeFaceColors();
     if (this._visible) this._scheduleRender(false);
   }

@@ -43,6 +43,7 @@ uv pip install --python .venv\Scripts\python.exe -r data_pipeline/requirements.t
 .venv\Scripts\python.exe data_pipeline/verify_closure.py --strict
 .venv\Scripts\python.exe data_pipeline/smoke_test.py
 ```
+*(En un clon limpio del repositorio donde `docs/video_script.md` no esté presente por `.gitignore`, añadir `--ci` al `smoke_test.py`).*
 
 ---
 

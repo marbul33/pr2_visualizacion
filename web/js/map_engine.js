@@ -1,9 +1,9 @@
 /**
- * Motor MapLibre GL JS con mapa base Esri Gray Canvas, contorno único exterior CV
- * y capas interactivas sin rejilla municipal.
+ * Motor MapLibre GL JS con mapa base Esri Gray Canvas, contorno exterior CV,
+ * capas vectoriales y pop-ups habilitados solo en Vista libre.
  */
 
-import { BASEMAPS, HOME_CAMERA, ICV_WMS_SERVICES, PALETTES, THEMES } from "./config.js";
+import { BASEMAPS, HOME_CAMERA, PALETTES, THEMES } from "./config.js";
 
 function activeEventColors(paletteKey, themeKey) {
   const pal = PALETTES[paletteKey] || PALETTES.editorial;
@@ -194,13 +194,11 @@ export class CartographicMapEngine {
     this.containerId = containerId;
     this.datasets = datasets;
     this.onSelectFeature = callbacks.onSelectFeature || (() => {});
-    this.onWmsStatus = callbacks.onWmsStatus || (() => {});
 
     this.state = {
       scale: "municipios",
       palette: "editorial",
       theme: "light",
-      wmsEnabled: false,
       freeView: false,
       layers: {
         patricova: false,
@@ -208,14 +206,15 @@ export class CartographicMapEngine {
         danaAdam2026: true,
         discordancia: false,
         estaciones: false,
+        municipios: false,
       },
       overlayOpacity: 0.65,
     };
 
     this.map = null;
+    this.popup = null;
     this.usingFallback2D = false;
     this.basemapFailed = false;
-    this.wmsErrorCount = 0;
   }
 
   init() {
@@ -271,12 +270,7 @@ export class CartographicMapEngine {
 
         this.map.on("error", (ev) => {
           const srcId = ev && ev.sourceId ? String(ev.sourceId) : "";
-          if (srcId.includes("icv-wms")) {
-            this.wmsErrorCount += 1;
-            if (this.wmsErrorCount >= 1) {
-              this.setWmsEnabled(false, "WMS ICV no disponible; base gris local activa.");
-            }
-          } else if (srcId.startsWith("src-basemap") && !this.basemapFailed) {
+          if (srcId.startsWith("src-basemap") && !this.basemapFailed) {
             this.basemapFailed = true;
             if (this.map.getLayer("lyr-mun-fill")) {
               this.map.setPaintProperty("lyr-mun-fill", "fill-opacity", 0.72);
@@ -288,7 +282,7 @@ export class CartographicMapEngine {
           this._mountVectorLayers();
           this._mountBothThemes();
           this._syncThemeVisibility();
-          this.onWmsStatus("Esri World Gray Canvas con nombres de ciudades.");
+          this._bindInteractions();
           resolve();
         });
       } catch {
@@ -329,7 +323,6 @@ export class CartographicMapEngine {
         "lyr-mun-fill"
       );
 
-      // Siempre visible y nítido a cualquier nivel de zoom (6..16), igual que addPolygons(valencia, weight=3).
       m.addLayer(
         {
           id: `lyr-cv-border-${key}`,
@@ -451,7 +444,7 @@ export class CartographicMapEngine {
     m.addSource("src-eventos", { type: "geojson", data: this.datasets.eventos });
     m.addSource("src-estaciones", { type: "geojson", data: this.datasets.estaciones });
 
-    // Capas interactivas transparentes (CERO rejilla de límites municipales)
+    // Hit-testing poligonal transparente (el contorno municipal es opcional vía lyr-mun-line)
     m.addLayer({
       id: "lyr-mun-fill",
       type: "fill",
@@ -535,6 +528,19 @@ export class CartographicMapEngine {
       },
     });
 
+    // Límites municipales (capa opcional en Vista libre para facilitar la selección)
+    m.addLayer({
+      id: "lyr-mun-line",
+      type: "line",
+      source: "src-municipios",
+      layout: { visibility: "none", "line-join": "round" },
+      paint: {
+        "line-color": t.landBorder,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 6.5, 0.55, 10, 0.95, 13, 1.35],
+        "line-opacity": 0.85,
+      },
+    });
+
     // Estaciones pluviométricas y calados SGRT
     m.addLayer({
       id: "lyr-estaciones",
@@ -558,18 +564,61 @@ export class CartographicMapEngine {
   }
 
   _bindInteractions() {
-    ["lyr-sec-fill", "lyr-mun-fill", "lyr-estaciones"].forEach((lyrId) => {
-      this.map.on("mouseenter", lyrId, () => {
-        this.map.getCanvas().style.cursor = "pointer";
-      });
-      this.map.on("mouseleave", lyrId, () => {
+    const queryPriorityLayers = () => {
+      const candidates = [];
+      if (this.state.layers.estaciones && this.map.getLayer("lyr-estaciones")) candidates.push("lyr-estaciones");
+      if (this.state.scale === "secciones" && this.map.getLayer("lyr-sec-fill")) candidates.push("lyr-sec-fill");
+      if (this.map.getLayer("lyr-mun-fill")) candidates.push("lyr-mun-fill");
+      return candidates;
+    };
+
+    this.map.on("mousemove", (e) => {
+      if (!this.state.freeView) {
         this.map.getCanvas().style.cursor = "";
-      });
-      this.map.on("click", lyrId, (e) => {
-        if (!e.features || !e.features.length) return;
-        this.onSelectFeature(e.features[0].properties, lyrId === "lyr-estaciones" ? "station" : "unit");
-      });
+        return;
+      }
+      const hits = this.map.queryRenderedFeatures(e.point, { layers: queryPriorityLayers() });
+      this.map.getCanvas().style.cursor = hits.length ? "pointer" : "";
     });
+
+    this.map.on("click", (e) => {
+      if (!this.state.freeView) return;
+      const hits = this.map.queryRenderedFeatures(e.point, { layers: queryPriorityLayers() });
+      if (!hits.length) {
+        this.closePopup();
+        return;
+      }
+      const top = hits[0];
+      const kind =
+        top.layer.id === "lyr-estaciones"
+          ? "station"
+          : top.layer.id === "lyr-sec-fill"
+            ? "section"
+            : "municipality";
+      this.onSelectFeature(top.properties, kind, e.lngLat);
+    });
+  }
+
+  showPopup(lngLat, html) {
+    if (!this.map || !this.state.freeView || !window.maplibregl) return;
+    this.closePopup();
+    this.popup = new window.maplibregl.Popup({
+      closeButton: true,
+      closeOnClick: false,
+      maxWidth: "310px",
+      className: "map-popup",
+      offset: 10,
+    })
+      .setLngLat(lngLat)
+      .setHTML(html)
+      .addTo(this.map);
+  }
+
+  closePopup() {
+    if (this.popup) {
+      this.popup.remove();
+      this.popup = null;
+    }
   }
 
   _reapplyColors() {
@@ -583,6 +632,7 @@ export class CartographicMapEngine {
 
     this.map.setPaintProperty("bg-sea", "background-color", t.sea);
     this.map.setPaintProperty("lyr-mun-fill", "fill-color", t.landFallback);
+    this.map.setPaintProperty("lyr-mun-line", "line-color", t.landBorder);
     this.map.setPaintProperty("lyr-sec-fill", "fill-color", t.landFallback);
     this.map.setPaintProperty("lyr-patricova-fill", "fill-color", buildPatricovaColorExpression(this.state.palette));
     this.map.setPaintProperty("lyr-patricova-line", "line-color", t.patricovaLine);
@@ -634,6 +684,8 @@ export class CartographicMapEngine {
       this.map.dragRotate.enable();
       this.map.touchZoomRotate.enable();
     } else {
+      this.closePopup();
+      this.map.getCanvas().style.cursor = "";
       this.map.scrollZoom.disable();
     }
   }
@@ -664,14 +716,15 @@ export class CartographicMapEngine {
   }
 
   clearAllLayers() {
+    this.closePopup();
     this.setLayerVisibility({
       patricova: false,
       dana2024: false,
       danaAdam2026: false,
       discordancia: false,
       estaciones: false,
+      municipios: false,
     });
-    this.setWmsEnabled(false);
     this.setScale("municipios");
     this.setOverlayOpacity(0.65);
   }
@@ -685,7 +738,7 @@ export class CartographicMapEngine {
     }
     if (!this.map || !this.map.getLayer("lyr-patricova-fill")) return;
     const setVis = (layerId, key) => {
-      if (this.state.layers[key] === prev[key] && !this._forceLayerSync) return;
+      if (this.state.layers[key] === prev[key]) return;
       this.map.setLayoutProperty(layerId, "visibility", this.state.layers[key] ? "visible" : "none");
     };
     setVis("lyr-patricova-fill", "patricova");
@@ -694,6 +747,7 @@ export class CartographicMapEngine {
     setVis("lyr-dana-adam-2026", "danaAdam2026");
     setVis("lyr-discordancia", "discordancia");
     setVis("lyr-estaciones", "estaciones");
+    setVis("lyr-mun-line", "municipios");
   }
 
   setOverlayOpacity(alpha) {
@@ -702,35 +756,6 @@ export class CartographicMapEngine {
     this.map.setPaintProperty("lyr-dana2024", "fill-opacity", alpha * 0.85);
     this.map.setPaintProperty("lyr-dana-adam-2026", "fill-opacity", alpha);
     this.map.setPaintProperty("lyr-discordancia", "fill-opacity", Math.min(0.92, alpha + 0.14));
-  }
-
-  setWmsEnabled(enabled, customMessage = null) {
-    this.state.wmsEnabled = Boolean(enabled);
-    if (this.usingFallback2D || !this.map) {
-      this.onWmsStatus(customMessage || "Mapa base gris local activo.");
-      return;
-    }
-    const srcId = "icv-wms-source";
-    const lyrId = "icv-wms-layer";
-    if (!enabled) {
-      if (this.map.getLayer(lyrId)) this.map.removeLayer(lyrId);
-      if (this.map.getSource(srcId)) this.map.removeSource(srcId);
-      this.onWmsStatus(customMessage || "Esri World Gray Canvas con nombres de ciudades.");
-      return;
-    }
-    this.wmsErrorCount = 0;
-    if (!this.map.getSource(srcId)) {
-      this.map.addSource(srcId, {
-        type: "raster",
-        tiles: [ICV_WMS_SERVICES.mapaBase.tileUrl],
-        tileSize: 256,
-      });
-      this.map.addLayer(
-        { id: lyrId, type: "raster", source: srcId, paint: { "raster-opacity": 0.55 } },
-        "lyr-mun-fill"
-      );
-    }
-    this.onWmsStatus("WMS ICV superpuesto (respaldo local si falla).");
   }
 
   applyChapterState(chapter) {
@@ -763,7 +788,6 @@ export class CartographicMapEngine {
     canvas.style.height = "100%";
     container.appendChild(canvas);
     this._fbCanvas = canvas;
-    this.onWmsStatus("Base vectorial local activa.");
     this._renderFallbackCanvas();
   }
 

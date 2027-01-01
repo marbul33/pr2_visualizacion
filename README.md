@@ -18,9 +18,9 @@ Este proyecto analiza de forma empírica y reproducible la distancia entre la **
 
 Sobre esta capa física se cruza información sociodemográfica y económica por **sección censal (`CUSEC`)** procedente del **INE (ADRH)** y se construye una aplicación web editorial con tres vistas sincronizadas:
 
-1. **Narrativa guiada (*scrollytelling*) y visor cartográfico 2D/2.5D** en `MapLibre GL JS` (con comparador temporal, buscador territorial local, inspector epistemológico y *fallback* automático ante caídas de servicios WMS externos).
-2. **Escena 3D de relieve topográfico** basada en un modelo digital de elevaciones real (*Terrarium / Copernicus DEM*) sobre el anfiteatro orográfico *Vall d'Ebo – Serra de Segària – Montgó (753 m)*, con columnas extruidas que codifican el índice `IVSI`, la discordancia cartográfica (`TDC`) o la población expuesta estimada.
-3. **Panel de preguntas clave (`P1–P4`) y tabla accesible completa** navegable por teclado, con contraste reforzado, conmutador de paleta segura para daltonismo (*Cividis / Okabe-Ito*) y etiquetas explícitas que distinguen entre **hechos verificados**, **estimaciones/proxies** y **limitaciones metodológicas**.
+1. **Narrativa guiada (*scrollytelling*) y visor cartográfico 2D/2.5D** en `MapLibre GL JS`, con modo **Vista libre** que habilita pop-ups clicables por municipio, sección censal y estación pluviométrica, capa opcional de **límites municipales**, buscador territorial local y **comparador temporal** activable/desactivable.
+2. **Maqueta 3D sombreada de relieve topográfico** basada en un modelo digital de elevaciones real (*Terrarium / Copernicus DEM*) sobre el anfiteatro orográfico *Vall d'Ebo – Serra de Segària – Montgó (753 m)*, con superposición activable de la huella **DANA Adam 2026** y soporte de modo claro/oscuro y paleta para daltonismo.
+3. **Panel de preguntas clave (`P1–P4`) y tabla accesible completa** navegable por teclado, con contraste reforzado, conmutador de paleta segura para daltonismo y etiquetas explícitas que distinguen entre **hechos verificados**, **estimaciones/proxies** y **limitaciones metodológicas**.
 
 ---
 
@@ -44,7 +44,7 @@ En [`docs/pr1_fixes.md`](./docs/pr1_fixes.md) se documenta de forma detallada c�
 - **Objetivos operacionales y falsables:** cada pregunta `P1–P4` está vinculada a métricas reproducibles y separa hechos verificados de modelos proxy y limitaciones.
 - **Diccionario de datos saneado:** diferenciación estricta entre `DIM`, `HECHO-BRUTO`, `HECHO-DERIVADO` y metadatos de trazabilidad (`imputado_flag`, `metodo_imputacion`, `origen_dato`), validados automáticamente en [`data_pipeline/schema_validator.py`](./data_pipeline/schema_validator.py) (detalle completo en [`data_pipeline/data_dictionary_audit.md`](./data_pipeline/data_dictionary_audit.md)).
 - **Sin `drop_na()` silencioso:** los registros con secreto estadístico en el INE ADRH se imputan jerárquicamente por mediana municipal/comarcal dejando constancia explícita.
-- **Superación del mapa plano:** narrativa *scrollytelling* activa por defecto, escena 3D con relieve real, paletas seguras para daltonismo, navegación por teclado y respaldo vectorial local ante incidencias de servicios WMS.
+- **Superación del mapa plano:** portada editorial y *scrollytelling* activo por defecto con tablas Top-N, modo *Vista libre* con pop-ups clicables y límites municipales, maqueta 3D con relieve real, paletas seguras para daltonismo y navegación por teclado.
 
 ---
 
@@ -105,6 +105,7 @@ uv pip install --python .venv/Scripts/python.exe -r data_pipeline/requirements.t
 │   ├── schema_validator.py
 │   ├── run_pipeline.py
 │   ├── verify_closure.py
+│   ├── export_cv_border.py
 │   ├── smoke_test.py
 │   ├── data_dictionary_audit.md         # Diccionario de datos auditado (DIM / HECHO-BRUTO / HECHO-DERIVADO)
 │   └── requirements.txt

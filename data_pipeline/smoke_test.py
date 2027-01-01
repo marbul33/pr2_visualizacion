@@ -118,6 +118,7 @@ def check_local_http_and_browser(run_browser: bool = True) -> list[str]:
             "/data/patricova_zonas.geojson",
             "/data/eventos_inundacion_2022_2026.geojson",
             "/data/estaciones_pluviometria_episodios.geojson",
+            "/data/comunitat_valenciana_contorno.geojson",
             "/data/relieve_3d_malla.json",
         ]
         for path in probe_urls:

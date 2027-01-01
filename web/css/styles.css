@@ -866,6 +866,11 @@ body.hide-story-texts .story-overlay * {
   vertical-align: middle;
 }
 
+.swatch-outline {
+  background: transparent;
+  border: 1.5px solid var(--rule-strong);
+}
+
 .slider-row {
   margin-top: 8px;
   font-size: 0.82rem;
@@ -877,9 +882,71 @@ body.hide-story-texts .story-overlay * {
   margin-top: 4px;
 }
 
-.wms-status {
-  margin-top: 8px;
-  font-size: 0.77rem;
+/* Pop-ups editoriales de entidades (solo en Vista libre) */
+.map-popup .maplibregl-popup-content {
+  padding: 13px 15px 11px;
+  background: var(--bg-card);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  font-family: var(--font-serif);
+}
+
+.map-popup .maplibregl-popup-tip {
+  border-top-color: var(--bg-card);
+  border-bottom-color: var(--bg-card);
+}
+
+.map-popup .maplibregl-popup-close-button {
+  color: var(--ink-muted);
+  font-size: 1.1rem;
+  padding: 2px 7px;
+}
+.map-popup .maplibregl-popup-close-button:hover {
+  color: var(--ink);
+  background: transparent;
+}
+
+.popup-eyebrow {
+  margin: 0 0 2px;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.popup-title {
+  margin: 0 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.popup-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.popup-table td {
+  padding: 2.5px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+
+.popup-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.popup-foot {
+  margin: 7px 0 0;
+  padding-top: 5px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.72rem;
   font-style: italic;
   color: var(--ink-muted);
 }

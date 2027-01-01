@@ -9,6 +9,52 @@ import { ScrollytellingController } from "./scrollytelling.js";
 
 const fmtInt = (n) => new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 }).format(Number(n || 0));
 const fmtDec = (n, d = 1) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }).format(Number(n || 0));
+const escHtml = (val) =>
+  String(val ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+function buildPopupHtml(props, kind) {
+  if (kind === "station") {
+    const isGauge = props.tipo_punto === "PLUVIOMETRO_VERIFICADO";
+    const rows = isGauge
+      ? `
+        <tr><td>Episodio</td><td class="num">${escHtml(props.fecha_pico)}</td></tr>
+        <tr><td>Acumulado 24 h</td><td class="num">${fmtDec(props.precip_24h_mm, 1)} mm</td></tr>
+        <tr><td>Intensidad 1 h</td><td class="num">${fmtDec(props.intensidad_1h_mm, 1)} mm/h</td></tr>`
+      : `
+        <tr><td>Episodio</td><td class="num">${escHtml(props.fecha_pico)}</td></tr>
+        <tr><td>Calado observado</td><td class="num">${fmtDec(props.calado_m, 2)} m</td></tr>`;
+    return `
+      <div class="popup-card">
+        <p class="popup-eyebrow">${isGauge ? "Pluviómetro" : "Calado SGRT"} · ${escHtml(props.red)}</p>
+        <h4 class="popup-title">${escHtml(props.nombre)}</h4>
+        <table class="popup-table"><tbody>${rows}</tbody></table>
+        <p class="popup-foot">Registro verificado (${escHtml(props.origen_dato)}).</p>
+      </div>`;
+  }
+
+  const isSection = kind === "section";
+  const imputed = props.imputado_flag === true || props.imputado_flag === "true";
+  const title = isSection ? `${escHtml(props.municipio)} · ${escHtml(props.id_unidad)}` : escHtml(props.municipio);
+  const eyebrow = isSection ? `Sección censal · ${escHtml(props.comarca)}` : `Municipio · ${escHtml(props.comarca)}`;
+  return `
+    <div class="popup-card">
+      <p class="popup-eyebrow">${eyebrow}</p>
+      <h4 class="popup-title">${title}</h4>
+      <table class="popup-table">
+        <tbody>
+          <tr><td>Población</td><td class="num">${fmtInt(props.pob_total_hab)} hab.</td></tr>
+          <tr><td>Renta media hogar</td><td class="num">${fmtInt(props.renta_media_hogar_eur)} €</td></tr>
+          <tr><td>≥ 65 años / Unipersonal</td><td class="num">${fmtDec(props.pct_pob_65_mas, 1)} % / ${fmtDec(props.pct_hogares_unipersonales, 1)} %</td></tr>
+          <tr><td>PATRICOVA</td><td class="num">${fmtDec(props.pct_cobertura_patricova, 1)} %</td></tr>
+          <tr><td>DANA 2024</td><td class="num">${fmtDec(props.sup_dana_2024_ha, 1)} ha</td></tr>
+          <tr><td>DANA Adam 2026</td><td class="num">${fmtDec(props.sup_dana_adam_2026_ha, 1)} ha</td></tr>
+          <tr><td>Fuera de PATRICOVA</td><td class="num">${fmtDec(props.tasa_discordancia_cartografica_pct, 1)} %</td></tr>
+          <tr><td>IVSI (proxy)</td><td class="num"><strong>${fmtDec(props.indice_ivsi, 1)}</strong></td></tr>
+        </tbody>
+      </table>
+      <p class="popup-foot">${imputed ? `Imputado (${escHtml(props.metodo_imputacion)}).` : "Datos oficiales INE / ICV (sin imputación)."}</p>
+    </div>`;
+}
 
 function announce(msg) {
   const el = document.getElementById("a11y-announcer");
@@ -56,6 +102,7 @@ function renderLegend(layers) {
   if (layers.discordancia) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--discordance);"></span>Fuera de PATRICOVA</div>`);
   if (layers.patricova) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--patricova);"></span>PATRICOVA oficial</div>`);
   if (layers.estaciones) items.push(`<div class="legend-item"><span class="swatch" style="background:var(--dana-adam);border-radius:50%;"></span>Estaciones y calados</div>`);
+  if (layers.municipios) items.push(`<div class="legend-item"><span class="swatch swatch-outline"></span>Límites municipales</div>`);
   const nextHtml = items.length ? items.join("") : `<div class="legend-item">Sin capas superpuestas</div>`;
   const nextKey = items.length ? Object.entries(layers).map(([k, v]) => `${k}:${v}`).join("|") : "empty";
   if (nextKey === lastLegendKey) return;
@@ -319,7 +366,12 @@ async function bootstrap() {
 
   const mapEngine = new CartographicMapEngine(
     "map-canvas",
-    { municipios, secciones, patricova, eventos, estaciones, cvBorder }
+    { municipios, secciones, patricova, eventos, estaciones, cvBorder },
+    {
+      onSelectFeature: (props, kind, lngLat) => {
+        mapEngine.showPopup(lngLat, buildPopupHtml(props, kind));
+      },
+    }
   );
   await mapEngine.init();
 
@@ -332,6 +384,7 @@ async function bootstrap() {
     document.getElementById("chk-adam2026").checked = mapEngine.state.layers.danaAdam2026;
     document.getElementById("chk-discordancia").checked = mapEngine.state.layers.discordancia;
     document.getElementById("chk-estaciones").checked = mapEngine.state.layers.estaciones;
+    document.getElementById("chk-municipios").checked = mapEngine.state.layers.municipios;
     renderLegend(mapEngine.state.layers);
   };
 
@@ -422,11 +475,13 @@ async function bootstrap() {
   btnLayers.addEventListener("click", () => setDrawerOpen(drawer.hidden));
   closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
 
+  let activeTemporalMode = null;
   const resetFilterInputs = () => {
-    document.getElementById("chk-wms-icv").checked = false;
+    activeTemporalMode = null;
     document.getElementById("chk-palette-cb").checked = false;
     document.body.classList.remove("palette-cb");
     mapEngine.setPalette("editorial");
+    relief3D.setPalette("editorial");
     document.getElementById("gazetteer-input").value = "";
     document.getElementById("gazetteer-results").classList.remove("open");
     document.querySelectorAll("[data-temporal]").forEach((b) => b.setAttribute("aria-pressed", "false"));
@@ -536,7 +591,6 @@ async function bootstrap() {
     });
   });
 
-  // 3er botón solo visible en Vista libre: "Limpiar filtros" (deja el mapa totalmente desnudo)
   btnClearFilters.addEventListener("click", () => {
     mapEngine.clearAllLayers();
     resetFilterInputs();
@@ -544,13 +598,11 @@ async function bootstrap() {
     announce("Filtros limpiados. Mapa base desnudo.");
   });
 
-  // Botón flotante "Centrar vista" (recupera norte arriba, sin inclinación y zoom original)
   document.getElementById("btn-reset-view").addEventListener("click", () => {
     mapEngine.resetView(HOME_CAMERA);
     announce("Vista del mapa centrada a la posición original.");
   });
 
-  // Switch animado Sol / Luna (cambia UI, mapa base Esri gris claro/oscuro y maqueta 3D)
   const btnTheme = document.getElementById("btn-theme");
   btnTheme.addEventListener("click", () => {
     const isDark = document.body.classList.toggle("theme-dark");
@@ -564,8 +616,10 @@ async function bootstrap() {
   // Paleta segura para daltonismo
   document.getElementById("chk-palette-cb").addEventListener("change", (e) => {
     const on = e.target.checked;
+    const palette = on ? "colorblind" : "editorial";
     document.body.classList.toggle("palette-cb", on);
-    mapEngine.setPalette(on ? "colorblind" : "editorial");
+    mapEngine.setPalette(palette);
+    relief3D.setPalette(palette);
   });
 
   const layerMap = {
@@ -574,35 +628,61 @@ async function bootstrap() {
     danaAdam2026: "chk-adam2026",
     discordancia: "chk-discordancia",
     estaciones: "chk-estaciones",
+    municipios: "chk-municipios",
   };
   Object.entries(layerMap).forEach(([key, id]) => {
     document.getElementById(id).addEventListener("change", (e) => {
       mapEngine.setLayerVisibility({ [key]: e.target.checked });
+      if (!e.target.checked && activeTemporalMode) {
+        const tempBtn = document.querySelector(`[data-temporal="${activeTemporalMode}"]`);
+        if (key === "dana2024" || key === "danaAdam2026" || key === "discordancia" || key === "patricova") {
+          activeTemporalMode = null;
+          if (tempBtn) tempBtn.setAttribute("aria-pressed", "false");
+        }
+      }
       renderLegend(mapEngine.state.layers);
     });
   });
 
-  document.getElementById("chk-wms-icv").addEventListener("change", (e) => mapEngine.setWmsEnabled(e.target.checked));
+  const tempPresets = {
+    dana2024: {
+      on: { dana2024: true, danaAdam2026: false, discordancia: true, patricova: true },
+      off: { dana2024: false, discordancia: false, patricova: false },
+      camera: { center: [-0.45, 39.34], zoom: 10.0, pitch: 15, bearing: 0 },
+      scale: "municipios",
+    },
+    adam2026: {
+      on: { dana2024: false, danaAdam2026: true, discordancia: true, patricova: true },
+      off: { danaAdam2026: false, discordancia: false, patricova: false },
+      camera: { center: [-0.06, 38.86], zoom: 11.2, pitch: 20, bearing: 0 },
+      scale: "secciones",
+    },
+    comparar: {
+      on: { dana2024: true, danaAdam2026: true, discordancia: true, patricova: true },
+      off: { dana2024: false, danaAdam2026: false, discordancia: false, patricova: false },
+      camera: { center: [-0.32, 39.12], zoom: 8.35, pitch: 0, bearing: 0 },
+      scale: "municipios",
+    },
+  };
 
-  // Comparador temporal: "Ambas" encuadra DANA 2024 (L'Horta Sud) y DANA Adam 2026 (Safor/Marina Alta).
   const tempButtons = document.querySelectorAll("[data-temporal]");
   tempButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const mode = btn.dataset.temporal;
-      tempButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      if (mode === "dana2024") {
-        mapEngine.setScale("municipios");
-        mapEngine.setLayerVisibility({ dana2024: true, danaAdam2026: false, discordancia: true, patricova: true });
-        mapEngine.flyTo({ center: [-0.45, 39.34], zoom: 10.0, pitch: 15, bearing: 0 });
-      } else if (mode === "adam2026") {
-        mapEngine.setScale("secciones");
-        mapEngine.setLayerVisibility({ dana2024: false, danaAdam2026: true, discordancia: true, patricova: true });
-        mapEngine.flyTo({ center: [-0.06, 38.86], zoom: 11.2, pitch: 20, bearing: 0 });
-      } else {
-        mapEngine.setScale("municipios");
-        mapEngine.setLayerVisibility({ dana2024: true, danaAdam2026: true, discordancia: true, patricova: true });
-        mapEngine.flyTo({ center: [-0.32, 39.12], zoom: 8.35, pitch: 0, bearing: 0 });
+      const preset = tempPresets[mode];
+      if (!preset) return;
+      if (activeTemporalMode === mode) {
+        activeTemporalMode = null;
+        btn.setAttribute("aria-pressed", "false");
+        mapEngine.setLayerVisibility(preset.off);
+        syncControls();
+        return;
       }
+      activeTemporalMode = mode;
+      tempButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      mapEngine.setScale(preset.scale);
+      mapEngine.setLayerVisibility(preset.on);
+      mapEngine.flyTo(preset.camera);
       syncControls();
     });
   });
@@ -648,6 +728,7 @@ async function bootstrap() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       searchList.classList.remove("open");
+      mapEngine.closePopup();
       if (!mapEngine.state.freeView) setDrawerOpen(false);
     }
   });

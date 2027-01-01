@@ -30,14 +30,6 @@ export const BASEMAPS = {
   },
 };
 
-export const ICV_WMS_SERVICES = {
-  mapaBase: {
-    label: "ICV Mapa Base CV (WMS)",
-    tileUrl:
-      "https://terramapas.icv.gva.es/01_MapaBase/wms?service=WMS&request=GetMap&version=1.1.1&layers=MapaBase&styles=&format=image/png&transparent=false&srs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}",
-  },
-};
-
 export const HOME_CAMERA = {
   center: [-0.82, 39.26],
   zoom: 7.45,

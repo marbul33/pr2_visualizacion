@@ -16,6 +16,7 @@ EXPECTED_ARTIFACTS = [
     "patricova_zonas.geojson",
     "eventos_inundacion_2022_2026.geojson",
     "estaciones_pluviometria_episodios.geojson",
+    "comunitat_valenciana_contorno.geojson",
     "relieve_3d_malla.json",
 ]
 
