@@ -20,6 +20,7 @@
       <a class="nav-link hide-mobile" href="#sec-relieve-3d">Relieve 3D</a>
       <a class="nav-link hide-mobile" href="#sec-preguntas">Hallazgos</a>
       <a class="nav-link hide-mobile" href="#sec-tabla">Datos</a>
+      <button id="btn-glossary" type="button" class="nav-btn" aria-haspopup="dialog" aria-controls="glossary-modal" aria-expanded="false">Diccionario</button>
       <span class="nav-divider hide-mobile" aria-hidden="true"></span>
       <button id="btn-theme" type="button" class="theme-switch" role="switch" aria-checked="false" aria-label="Cambiar entre modo claro y modo oscuro" title="Cambiar modo claro / oscuro">
         <span class="theme-track" aria-hidden="true">
@@ -250,6 +251,109 @@
       </div>
     </section>
   </main>
+
+  <!-- Diccionario rápido de términos y acrónimos -->
+  <div id="glossary-modal" class="glossary-modal" role="dialog" aria-modal="true" aria-labelledby="glossary-title" hidden>
+    <div class="glossary-backdrop" data-close-glossary></div>
+    <div class="glossary-dialog" role="document">
+      <div class="glossary-header">
+        <div>
+          <p class="glossary-kicker">Guía rápida de lectura</p>
+          <h2 id="glossary-title">Diccionario de términos y siglas</h2>
+        </div>
+        <button id="btn-close-glossary" type="button" class="glossary-close" aria-label="Cerrar diccionario" title="Cerrar (Esc)">×</button>
+      </div>
+
+      <div class="glossary-body">
+        <section class="glossary-group">
+          <h3>Riesgo e inundaciones</h3>
+          <dl class="glossary-grid">
+            <div class="glossary-item">
+              <dt>PATRICOVA</dt>
+              <dd>Plan oficial de la Generalitat Valenciana que marca qué zonas tienen riesgo de inundarse (por frecuencia y altura del agua) para regular dónde y cómo se construye.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>DANA</dt>
+              <dd><em>Depresión Aislada en Niveles Altos</em> (la clásica «gota fría»). Aire frío en altura que al chocar con un Mediterráneo cálido descarga lluvias torrenciales en pocas horas.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>Huella de inundación</dt>
+              <dd>Superficie real que quedó cubierta por el agua tras una DANA, delimitada con satélites y trabajo de campo oficial (ICV y Copernicus).</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>TDC (Tasa de Discordancia Cartográfica)</dt>
+              <dd>Porcentaje del área inundada que cayó <strong>fuera</strong> de lo previsto por PATRICOVA. Un 100 % indica que el agua entró donde el mapa oficial no avisaba.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>Calado (SGRT)</dt>
+              <dd>Altura en metros que alcanzó el agua sobre el suelo o la calle, medida en campo por los equipos de emergencias (SGRT) tras la DANA Adam.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>Hectárea (ha)</dt>
+              <dd>Medida de superficie equivalente a 10.000 m² — aproximadamente el tamaño de un campo de fútbol.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="glossary-group">
+          <h3>Territorio y población</h3>
+          <dl class="glossary-grid">
+            <div class="glossary-item">
+              <dt>CUSEC (Sección censal)</dt>
+              <dd>Código oficial del INE de 10 dígitos que identifica un barrio o pequeña subzona dentro de un municipio (suele agrupar entre 1.000 y 2.500 vecinos).</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>Renta hogar (ADRH)</dt>
+              <dd>Dinero neto medio que ingresa al año cada hogar de esa zona, según el Atlas de Distribución de Renta de los Hogares del INE.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>≥ 65 años y hogar unipersonal</dt>
+              <dd>Porcentaje de vecinos de 65 o más años y porcentaje de viviendas donde vive una sola persona; juntos indican dónde cuesta más evacuar sin ayuda.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>IVSI (0 a 100)</dt>
+              <dd><em>Índice de Vulnerabilidad Socioclimática</em>. Puntuación estimada que ordena las zonas prioritarias combinando exposición al agua (35 %), menor renta (25 %), mayores y soledad (25 %) y lluvia (15 %).</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>Eje focal vs. Corredor</dt>
+              <dd>«Eje focal» son los 4 municipios analizados al detalle (Oliva, Pego, Els Poblets y Jávea); «Corredor» suma los 12 pueblos vecinos de La Safor y La Marina Alta.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>Padrón vs. carga en otoño</dt>
+              <dd>Compara los vecinos empadronados con la población potencial en septiembre–noviembre al sumar segundas residencias y viviendas turísticas.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="glossary-group">
+          <h3>Datos y fuentes</h3>
+          <dl class="glossary-grid">
+            <div class="glossary-item">
+              <dt>Verificado vs. Proxy (estimación)</dt>
+              <dd>«Verificado» es un dato oficial medido (INE, ICV, lluvia). «Proxy» es una estimación calculada cuando no existe medición directa (como el IVSI o el turismo en otoño).</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>Imputado (Sí / No)</dt>
+              <dd>Indica si faltaba un dato del INE por secreto estadístico y se completó con la mediana de su comarca en lugar de borrar ese municipio o sección.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>Efecto MAUP</dt>
+              <dd>Limitación habitual al agrupar datos por barrios: una misma sección censal mezcla casas en planta baja muy vulnerables con bloques en altura.</dd>
+            </div>
+            <div class="glossary-item">
+              <dt>ICV · INE · AEMET · AVAMET · DEM</dt>
+              <dd>Fuentes abiertas usadas: cartografía valenciana (ICV), estadística nacional (INE), lluvia oficial y local (AEMET y AVAMET) y modelo digital de elevaciones del terreno (DEM).</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <div class="glossary-footer">
+        <span>Pulsa <strong>Esc</strong> o haz clic fuera para cerrar</span>
+        <button id="btn-close-glossary-bottom" type="button" class="btn-chip">Cerrar diccionario</button>
+      </div>
+    </div>
+  </div>
 
   <footer class="site-footer" role="contentinfo">
     <div class="footer-inner">

@@ -724,8 +724,41 @@ async function bootstrap() {
     }, 110);
   });
 
+  // Diccionario rápido de términos (modal accesible y cerrable con ×, clic fuera o Esc)
+  const glossaryModal = document.getElementById("glossary-modal");
+  const btnGlossary = document.getElementById("btn-glossary");
+  const btnCloseGlossary = document.getElementById("btn-close-glossary");
+  const btnCloseGlossaryBottom = document.getElementById("btn-close-glossary-bottom");
+
+  const setGlossaryOpen = (open) => {
+    if (!glossaryModal || !btnGlossary) return;
+    glossaryModal.hidden = !open;
+    btnGlossary.setAttribute("aria-expanded", String(open));
+    btnGlossary.classList.toggle("is-active", open);
+    if (open) {
+      if (btnCloseGlossary) btnCloseGlossary.focus();
+      announce("Diccionario de términos abierto.");
+    } else {
+      btnGlossary.focus();
+      announce("Diccionario de términos cerrado.");
+    }
+  };
+
+  if (btnGlossary && glossaryModal) {
+    btnGlossary.addEventListener("click", () => setGlossaryOpen(glossaryModal.hidden));
+    if (btnCloseGlossary) btnCloseGlossary.addEventListener("click", () => setGlossaryOpen(false));
+    if (btnCloseGlossaryBottom) btnCloseGlossaryBottom.addEventListener("click", () => setGlossaryOpen(false));
+    glossaryModal.querySelectorAll("[data-close-glossary]").forEach((el) => {
+      el.addEventListener("click", () => setGlossaryOpen(false));
+    });
+  }
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (glossaryModal && !glossaryModal.hidden) {
+        setGlossaryOpen(false);
+        return;
+      }
       searchList.classList.remove("open");
       mapEngine.closePopup();
       if (!mapEngine.state.freeView) setDrawerOpen(false);
